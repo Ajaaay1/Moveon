@@ -26,6 +26,12 @@
       "favicon": "./assets/adaptive-icon.png"
     },
     "plugins": [
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsVersion": "11.33.0"
+        }
+      ],
       "expo-router",
       "expo-font",
       [

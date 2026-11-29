@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useRef } from "react";
 import {
   Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import MoveonMap from "../components/MoveonMap";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { AuthContext } from "./AuthContext";
@@ -23,6 +23,7 @@ const STATUS_STEPS = [
 
 export default function DriverHomeScreen() {
   const router = useRouter();
+  const cameraRef = useRef(null);
   const {
     currentUser, activeBooking, incomingBookings, acceptBooking,
     updateBookingStatus, isDark, theme,
@@ -42,6 +43,7 @@ export default function DriverHomeScreen() {
     handleAcceptBooking(incomingBookings[0].id);
   }, [isOnline, autoAccept, activeBooking?.id, incomingBookings?.[0]?.id]);
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
+  const [mapReady, setMapReady] = useState(false);
   const [region, setRegion] = useState({
     latitude: 8.4542,
     longitude: 124.6319,
@@ -67,6 +69,17 @@ export default function DriverHomeScreen() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (!mapReady) return;
+
+    cameraRef.current?.setCamera({
+      centerCoordinate: [region.longitude, region.latitude],
+      zoomLevel: 14,
+      animationDuration: 650,
+      animationMode: "easeTo",
+    });
+  }, [mapReady, region.latitude, region.longitude]);
 
   // Before pickup, route to the passenger. After pickup, route to the destination.
   useEffect(() => {
@@ -133,31 +146,21 @@ export default function DriverHomeScreen() {
 
   return (
     <View style={styles.container}>
-      <MapView
-        style={styles.map}
-        region={region}
-        showsUserLocation={hasLocationPermission}
-        showsMyLocationButton={hasLocationPermission}
-      >
-        {/* Dynamic Passenger Pickup Marker */}
-        {activeBooking && activeBooking.pickupCoords && (
-          <Marker coordinate={activeBooking.pickupCoords} title={`Pickup: ${activeBooking.passenger}`} pinColor="#0284c7" />
-        )}
-
-        {/* Dynamic Passenger Destination Marker */}
-        {activeBooking && activeBooking.status === "Passenger Picked Up" && activeBooking.destinationCoords && (
-          <Marker coordinate={activeBooking.destinationCoords} title="Passenger Destination" pinColor="#ef4444" />
-        )}
-
-        {/* Mapbox Road-Snapping Route for Driver */}
-        {routeCoordinates.length > 0 && activeBooking && (
-          <Polyline
-            coordinates={routeCoordinates}
-            strokeWidth={4}
-            strokeColor="#10b981"
-          />
-        )}
-      </MapView>
+      <MoveonMap
+        ref={cameraRef}
+        initialCenter={[region.longitude, region.latitude]}
+        pickupCoords={activeBooking?.pickupCoords}
+        destinationCoords={
+          activeBooking?.status === "Passenger Picked Up"
+            ? activeBooking.destinationCoords
+            : null
+        }
+        routeCoordinates={routeCoordinates}
+        routeColor="#10b981"
+        showUserLocation={hasLocationPermission}
+        onMapReady={() => setMapReady(true)}
+        onMapError={(event) => console.warn("Mapbox map loading error:", event)}
+      />
 
       {/* Driver Bottom Panel for Accepting/Managing Booking */}
       <ScrollView style={styles.bottomPanel} contentContainerStyle={styles.bottomPanelContent} showsVerticalScrollIndicator={false}>
@@ -227,7 +230,6 @@ export default function DriverHomeScreen() {
 
 const createStyles = (isDark) => StyleSheet.create({
   container: { flex: 1, backgroundColor: isDark ? "#1e293b" : "#e2e8f0" },
-  map: { ...StyleSheet.absoluteFillObject },
   bottomPanelContent: { paddingBottom: 8 },
   bottomPanel: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: isDark ? "#111c2e" : "#ffffff", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 18, paddingTop: 15, paddingBottom: 28, elevation: 10, maxHeight: "55%" },
   requestCard: { borderTopWidth: 1, borderTopColor: isDark ? "#2b3a4f" : "#e2e8f0", paddingTop: 10, marginTop: 8 },

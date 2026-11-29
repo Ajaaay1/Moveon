@@ -9,7 +9,8 @@ import {
   BackHandler,
 } from "react-native";
 import { Redirect, useRouter, useLocalSearchParams } from "expo-router";
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MoveonMap from "../components/MoveonMap";
+import { reverseGeocodeMapbox, searchMapboxPlace } from "../lib/mapbox";
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import DestinationSearch from "../components/DestinationSearch";
@@ -38,14 +39,13 @@ const getEstimatedRoadDistanceKm = (start, end) => {
 export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const mapRef = useRef(null);
+  const cameraRef = useRef(null);
   
   // Connect AuthContext
   const { currentUser, activeBooking, createBooking, clearBooking, submitRiderRating, isDark, theme } = useContext(AuthContext);
   const styles = createStyles(isDark);
   
   // Location States
-  const [initialRegion, setInitialRegion] = useState(null);
   const [mapReady, setMapReady] = useState(false);
   const pickupWasManuallySet = useRef(false);
   const [currentLocation, setCurrentLocation] = useState(null);
@@ -131,21 +131,9 @@ export default function HomeScreen() {
         };
 
         setCurrentLocation(coords);
-        setInitialRegion({
-          ...coords,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        });
-
         try {
-          const [address] = await Location.reverseGeocodeAsync(coords);
+          const pickupAddress = await reverseGeocodeMapbox(coords);
           if (!isMounted || pickupWasManuallySet.current) return;
-
-          const pickupAddress = address
-            ? [address.name, address.street, address.district, address.city]
-                .filter((part, index, items) => part && items.indexOf(part) === index)
-                .join(", ")
-            : "";
           setPickupText(pickupAddress || "Current Location");
         } catch (error) {
           if (isMounted && !pickupWasManuallySet.current) {
@@ -183,14 +171,12 @@ export default function HomeScreen() {
   useEffect(() => {
     if (!mapReady || !currentLocation || activeBooking) return;
 
-    mapRef.current?.animateToRegion(
-      {
-        ...currentLocation,
-        latitudeDelta: 0.012,
-        longitudeDelta: 0.012,
-      },
-      650
-    );
+    cameraRef.current?.setCamera({
+      centerCoordinate: [currentLocation.longitude, currentLocation.latitude],
+      zoomLevel: 14,
+      animationDuration: 650,
+      animationMode: "easeTo",
+    });
   }, [
     mapReady,
     currentLocation?.latitude,
@@ -325,18 +311,16 @@ export default function HomeScreen() {
     // Map taps only set a location after the passenger chooses "Pin on Map".
     if (activeBooking || locationSelectionMethod !== "pin" || !pinMode) return;
 
-    const pinnedCoords = e.nativeEvent.coordinate;
+    const [longitude, latitude] = e?.geometry?.coordinates || [];
+    if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
+
+    const pinnedCoords = { latitude, longitude };
     const target = pinMode;
     const fallbackText = `${pinnedCoords.latitude.toFixed(5)}, ${pinnedCoords.longitude.toFixed(5)}`;
     let readableText = fallbackText;
 
     try {
-      const [address] = await Location.reverseGeocodeAsync(pinnedCoords);
-      readableText = address
-        ? [address.name, address.street, address.district, address.city]
-            .filter((part, index, items) => part && items.indexOf(part) === index)
-            .join(", ") || fallbackText
-        : fallbackText;
+      readableText = await reverseGeocodeMapbox(pinnedCoords) || fallbackText;
     } catch (error) {
       console.log("Pinned location reverse geocoding error:", error);
     }
@@ -365,27 +349,32 @@ export default function HomeScreen() {
 
     setIsSearchingDestination(true);
     try {
-      const matches = await Location.geocodeAsync(query);
-      if (!matches?.length) {
-        Alert.alert("Place Not Found", "Try a more complete address or nearby landmark.");
+      const match = await searchMapboxPlace(query, currentLocation);
+      if (!match) {
+        Alert.alert("Place Not Found", "Try a more complete address or nearby place.");
         return;
       }
 
-      const coords = { latitude: matches[0].latitude, longitude: matches[0].longitude };
+      const coords = match.coordinates;
       const target = pinMode;
       if (target === "pickup") {
         pickupWasManuallySet.current = true;
         setCurrentLocation(coords);
-        setPickupText(query);
+        setPickupText(match.placeName || query);
       } else {
         setDestination(coords);
-        setDestinationText(query);
+        setDestinationText(match.placeName || query);
       }
 
       setPinMode(null);
       setLocationSelectionMethod(null);
       setSearchQuery("");
-      mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
+      cameraRef.current?.setCamera({
+        centerCoordinate: [coords.longitude, coords.latitude],
+        zoomLevel: 14,
+        animationDuration: 500,
+        animationMode: "easeTo",
+      });
     } catch (error) {
       Alert.alert("Search Failed", "Moveon could not find that place. Check the spelling and try again.");
     } finally {
@@ -406,11 +395,12 @@ export default function HomeScreen() {
     setSearchQuery(String(params.savedName || ""));
     setIsFormOpen(false);
     setIsServiceModalOpen(true);
-    mapRef.current?.animateToRegion({
-      ...coords,
-      latitudeDelta: 0.01,
-      longitudeDelta: 0.01,
-    }, 500);
+    cameraRef.current?.setCamera({
+      centerCoordinate: [coords.longitude, coords.latitude],
+      zoomLevel: 14,
+      animationDuration: 500,
+      animationMode: "easeTo",
+    });
   }, [params.savedLat, params.savedLng, params.savedName, params.selectionId]);
 
   const estimatedFare = distance > 0 ? 50 + (distance * 25) : 0;
@@ -521,39 +511,16 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       {/* 2. MAP VIEW */}
-      <MapView
-        ref={mapRef}
-        style={styles.map}
-        showsUserLocation={true}
-        showsMyLocationButton={true}
-        initialRegion={initialRegion || { latitude: 8.4542, longitude: 124.6319, latitudeDelta: 0.04, longitudeDelta: 0.04 }}
+      <MoveonMap
+        ref={cameraRef}
+        pickupCoords={activeBooking?.pickupCoords || currentLocation}
+        destinationCoords={destination}
+        routeCoordinates={routeCoordinates}
+        showUserLocation={true}
         onMapReady={() => setMapReady(true)}
+        onMapError={(event) => console.warn("Mapbox map loading error:", event)}
         onPress={handleMapPress}
-      >
-        {/* Passenger Pickup Marker */}
-        {(activeBooking?.pickupCoords || currentLocation) && (
-          <Marker
-            coordinate={activeBooking?.pickupCoords || currentLocation}
-            title="Pickup Location"
-            pinColor="#0284c7"
-          />
-        )}
-
-        {/* Destination Marker */}
-        {destination && (
-          <Marker coordinate={destination} title="Destination" pinColor="#ef4444" />
-        )}
-
-        {/* Calculated road route to the passenger destination */}
-        {routeCoordinates.length > 0 && (
-          <Polyline
-            coordinates={routeCoordinates}
-            strokeWidth={4}
-            strokeColor="#0284c7"
-          />
-        )}
-
-      </MapView>
+      />
 
       <DestinationSearch
         value={searchQuery}
@@ -718,7 +685,6 @@ export default function HomeScreen() {
 
 const createStyles = (isDark) => StyleSheet.create({
   container: { flex: 1 },
-  map: { ...StyleSheet.absoluteFillObject },
   loadingContainer: {
     flex: 1,
     backgroundColor: isDark ? "#111c2e" : "#ffffff",
