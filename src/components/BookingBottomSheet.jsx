@@ -5,11 +5,11 @@ import Logo from "./logo";
 
 export default function BookingBottomSheet({
   isServiceOpen, isFormOpen, selectedService, pickupText, destinationText,
-  hasPickup, hasDestination, pinMode, distance, estimatedFare,
+  hasPickup, hasDestination, pinMode, selectionMethod, distance, estimatedFare,
   isCalculatingRoute, routeError, routeNotice, isSubmitting,
   paymentMethod, onPaymentChange, promoCode, onPromoChange, notes, onNotesChange,
   rainTip, onRainTipChange, insurance, onInsuranceChange,
-  onChoosePickup, onChooseDestination, onOpenService, onCloseService,
+  onSearchPickup, onPinPickup, onSearchDestination, onPinDestination, onOpenService, onCloseService,
   onSelectService, onCloseForm, onConfirmBooking, theme,
 }) {
   const disabled = !hasPickup || !hasDestination || isCalculatingRoute ||
@@ -44,28 +44,74 @@ export default function BookingBottomSheet({
         </View>
 
         <View style={styles.locationCard}>
-          <TouchableOpacity style={styles.locationRow} onPress={onChoosePickup} activeOpacity={0.75}>
-            <Ionicons name="radio-button-on" size={21} color="#0284c7" />
-            <View style={styles.locationText}>
-              <Text style={styles.inputLabel}>PICKUP</Text>
-              <Text numberOfLines={2} style={[styles.inputValue, { color: theme.text }]}>{pickupText || "Choose pickup on map"}</Text>
+          <View style={styles.locationGroup}>
+            <View style={styles.locationRow}>
+              <Ionicons name="radio-button-on" size={21} color="#0284c7" />
+              <View style={styles.locationText}>
+                <Text style={styles.inputLabel}>PICKUP</Text>
+                <Text numberOfLines={2} style={[styles.inputValue, { color: theme.text }]}>{pickupText || "Choose your pickup location"}</Text>
+              </View>
             </View>
-            <Text style={styles.changeText}>{pinMode === "pickup" ? "Pinning…" : "Pin"}</Text>
-          </TouchableOpacity>
+            <View style={styles.locationActions}>
+              <TouchableOpacity
+                style={[styles.locationAction, pinMode === "pickup" && selectionMethod === "search" && styles.locationActionSelected]}
+                onPress={onSearchPickup}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="search-outline" size={15} color="#0284c7" />
+                <Text style={styles.locationActionText}>Search</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.locationAction, pinMode === "pickup" && selectionMethod === "pin" && styles.locationActionSelected]}
+                onPress={onPinPickup}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="map-outline" size={15} color="#0284c7" />
+                <Text style={styles.locationActionText}>Pin on Map</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           <View style={styles.divider} />
-          <TouchableOpacity style={styles.locationRow} onPress={onChooseDestination} activeOpacity={0.75}>
-            <Ionicons name="location" size={22} color="#f97316" />
-            <View style={styles.locationText}>
-              <Text style={styles.inputLabel}>DROP-OFF</Text>
-              <Text numberOfLines={2} style={[styles.inputValue, { color: theme.text }]}>{destinationText || "Choose destination on map"}</Text>
+
+          <View style={styles.locationGroup}>
+            <View style={styles.locationRow}>
+              <Ionicons name="location" size={22} color="#f97316" />
+              <View style={styles.locationText}>
+                <Text style={styles.inputLabel}>DROP-OFF</Text>
+                <Text numberOfLines={2} style={[styles.inputValue, { color: theme.text }]}>{destinationText || "Choose your drop-off location"}</Text>
+              </View>
             </View>
-            <Text style={styles.changeText}>{pinMode === "destination" ? "Pinning…" : "Pin"}</Text>
-          </TouchableOpacity>
+            <View style={styles.locationActions}>
+              <TouchableOpacity
+                style={[styles.locationAction, pinMode === "destination" && selectionMethod === "search" && styles.locationActionSelected]}
+                onPress={onSearchDestination}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="search-outline" size={15} color="#0284c7" />
+                <Text style={styles.locationActionText}>Search</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.locationAction, pinMode === "destination" && selectionMethod === "pin" && styles.locationActionSelected]}
+                onPress={onPinDestination}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="map-outline" size={15} color="#0284c7" />
+                <Text style={styles.locationActionText}>Pin on Map</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
         <Text style={styles.hint}>
-          {pinMode ? "Tap the map to place the selected pin." :
-            isCalculatingRoute ? "Calculating route and fare…" :
-            routeError || routeNotice || (hasPickup && hasDestination ? `Route distance: ${distance.toFixed(2)} km` : "Set both pickup and drop-off pins to continue.")}
+          {selectionMethod === "pin" && pinMode
+            ? `Tap the map to pin your ${pinMode === "pickup" ? "pickup" : "drop-off"} location.`
+            : selectionMethod === "search" && pinMode
+              ? `Search for a ${pinMode === "pickup" ? "pickup" : "drop-off"} address or landmark in the search bar above.`
+              : isCalculatingRoute
+                ? "Calculating route and fare…"
+                : routeError || routeNotice || (hasPickup && hasDestination
+                  ? `Route distance: ${distance.toFixed(2)} km`
+                  : "For each location, choose Search or Pin on Map.")}
         </Text>
 
         <ScrollView style={styles.optionsScroll} showsVerticalScrollIndicator={false}>
@@ -134,11 +180,15 @@ const styles = StyleSheet.create({
   serviceText: { fontSize: 17, fontWeight: "800" },
   serviceHint: { fontSize: 12, color: "#64748b" },
   locationCard: { borderWidth: 1, borderColor: "#dbeafe", borderRadius: 16, paddingHorizontal: 13, backgroundColor: "#f8fbff" },
-  locationRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, gap: 11 },
+  locationGroup: { paddingVertical: 9 },
+  locationRow: { flexDirection: "row", alignItems: "center", gap: 11 },
   locationText: { flex: 1 },
+  locationActions: { flexDirection: "row", gap: 9, marginLeft: 32, marginTop: 9 },
+  locationAction: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 8, borderWidth: 1, borderColor: "#dbeafe", borderRadius: 9, backgroundColor: "#ffffff" },
+  locationActionSelected: { borderColor: "#0284c7", backgroundColor: "#e0f2fe" },
+  locationActionText: { color: "#0369a1", fontSize: 12, fontWeight: "800" },
   inputLabel: { fontSize: 10, color: "#64748b", fontWeight: "800", letterSpacing: 0.6 },
   inputValue: { fontSize: 14, fontWeight: "700", marginTop: 3 },
-  changeText: { color: "#0284c7", fontSize: 13, fontWeight: "800" },
   divider: { height: 1, backgroundColor: "#e2e8f0", marginLeft: 31 },
   hint: { fontSize: 11, color: "#64748b", marginTop: 9, marginBottom: 10 },
   optionsScroll: { flexGrow: 0, marginTop: 3 },
