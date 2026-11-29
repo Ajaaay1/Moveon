@@ -66,6 +66,12 @@ export default function HomeScreen() {
   const [selectedService, setSelectedService] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchingDestination, setIsSearchingDestination] = useState(false);
+  const [pinMode, setPinMode] = useState(null);
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [promoCode, setPromoCode] = useState("");
+  const [tripNotes, setTripNotes] = useState("");
+  const [rainTip, setRainTip] = useState(0);
+  const [insurancePlus, setInsurancePlus] = useState(false);
 
 
   useEffect(() => {
@@ -209,24 +215,30 @@ export default function HomeScreen() {
 
   const handleMapPress = async (e) => {
     if (activeBooking) return;
-
     const pinnedCoords = e.nativeEvent.coordinate;
-    setDestination(pinnedCoords);
-    setDestinationText(`${pinnedCoords.latitude.toFixed(4)}, ${pinnedCoords.longitude.toFixed(4)}`);
+    const target = pinMode || "destination";
+    const fallbackText = `${pinnedCoords.latitude.toFixed(5)}, ${pinnedCoords.longitude.toFixed(5)}`;
+    let readableText = fallbackText;
 
     try {
       const [address] = await Location.reverseGeocodeAsync(pinnedCoords);
-      const readableAddress = address
+      readableText = address
         ? [address.name, address.street, address.district, address.city]
             .filter((part, index, items) => part && items.indexOf(part) === index)
-            .join(", ")
-        : "";
-      if (readableAddress) setDestinationText(readableAddress);
+            .join(", ") || fallbackText
+        : fallbackText;
     } catch (error) {
-      console.log("Destination reverse geocoding error:", error);
+      console.log("Pinned location reverse geocoding error:", error);
     }
 
-    if (!isFormOpen) setIsServiceModalOpen(true);
+    if (target === "pickup") {
+      setCurrentLocation(pinnedCoords);
+      setPickupText(readableText);
+    } else {
+      setDestination(pinnedCoords);
+      setDestinationText(readableText);
+    }
+    setPinMode(null);
   };
 
   const handleSearchDestination = async () => {
@@ -240,20 +252,17 @@ export default function HomeScreen() {
         Alert.alert("Place Not Found", "Try a more complete address or nearby landmark.");
         return;
       }
-
-      const coords = {
-        latitude: matches[0].latitude,
-        longitude: matches[0].longitude,
-      };
-      setDestination(coords);
-      setDestinationText(query);
-      mapRef.current?.animateToRegion({
-        ...coords,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      }, 500);
-      setIsFormOpen(false);
-      setIsServiceModalOpen(true);
+      const coords = { latitude: matches[0].latitude, longitude: matches[0].longitude };
+      const target = pinMode || "destination";
+      if (target === "pickup") {
+        setCurrentLocation(coords);
+        setPickupText(query);
+      } else {
+        setDestination(coords);
+        setDestinationText(query);
+      }
+      setPinMode(null);
+      mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
     } catch (error) {
       Alert.alert("Search Failed", "Moveon could not find that place. Check the spelling and try again.");
     } finally {
@@ -295,7 +304,12 @@ export default function HomeScreen() {
       destinationText,
       pickup: pickupText || "Current Location",
       distance: `${distance.toFixed(2)} km`,
-      fare: `₱${estimatedFare.toFixed(2)}`,
+      fare: `₱${(estimatedFare + rainTip).toFixed(2)}`,
+      paymentMethod,
+      promoCode: paymentMethod === "Promo" ? promoCode.trim() : "",
+      notes: tripNotes.trim(),
+      rainTip,
+      insurancePlus,
     });
 
     setIsSubmittingBooking(false);
@@ -313,7 +327,11 @@ export default function HomeScreen() {
       return;
     }
     if (!destination) {
-      Alert.alert("Destination Required", "Tap the map to set your destination.");
+      Alert.alert("Destination Required", "Pin your drop-off location on the map first.");
+      return;
+    }
+    if (!pickupText || pickupText === "Getting current location...") {
+      Alert.alert("Pickup Required", "Wait for your current location or pin a pickup point.");
       return;
     }
     if (isCalculatingRoute) {
@@ -441,6 +459,20 @@ export default function HomeScreen() {
           onSelectService={handleSelectService}
           onCloseForm={() => setIsFormOpen(false)}
           onConfirmBooking={handleConfirmBooking}
+          onChoosePickup={() => setPinMode("pickup")}
+          onChooseDestination={() => setPinMode("destination")}
+          hasPickup={!!currentLocation}
+          pinMode={pinMode}
+          paymentMethod={paymentMethod}
+          onPaymentChange={setPaymentMethod}
+          promoCode={promoCode}
+          onPromoChange={setPromoCode}
+          notes={tripNotes}
+          onNotesChange={setTripNotes}
+          rainTip={rainTip}
+          onRainTipChange={setRainTip}
+          insurance={insurancePlus}
+          onInsuranceChange={setInsurancePlus}
           theme={theme}
         />
       )}
