@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
 import { 
+  AppState,
   StyleSheet, 
   Text,
   TouchableOpacity, 
@@ -45,6 +46,8 @@ export default function HomeScreen() {
   
   // Location States
   const [initialRegion, setInitialRegion] = useState(null);
+  const [mapReady, setMapReady] = useState(false);
+  const pickupWasManuallySet = useRef(false);
   const [currentLocation, setCurrentLocation] = useState(null);
   const [destination, setDestination] = useState(null);
   const [destinationText, setDestinationText] = useState("");
@@ -76,38 +79,124 @@ export default function HomeScreen() {
 
 
   useEffect(() => {
-    (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Permission to access location was denied.');
-        return;
-      }
-      let location = await Location.getCurrentPositionAsync({});
-      const coords = {
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-      };
-      
-      setCurrentLocation(coords);
-      setInitialRegion({
-        ...coords,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      });
+    let isMounted = true;
+    let locationRequestInProgress = false;
+
+    const refreshDeviceLocation = async (askForPermission = false) => {
+      if (locationRequestInProgress || activeBooking || pickupWasManuallySet.current) return;
+      locationRequestInProgress = true;
 
       try {
-        const [address] = await Location.reverseGeocodeAsync(coords);
-        const pickupAddress = address
-          ? [address.name, address.street, address.district, address.city]
-              .filter((part, index, items) => part && items.indexOf(part) === index)
-              .join(", ")
-          : "";
-        setPickupText(pickupAddress || "Current Location");
+        const permission = askForPermission
+          ? await Location.requestForegroundPermissionsAsync()
+          : await Location.getForegroundPermissionsAsync();
+
+        if (!permission.granted) {
+          if (isMounted && !currentLocation) {
+            setPickupText(
+              permission.canAskAgain
+                ? "Enable location access or choose a pickup location"
+                : "Enable location in phone settings or choose a pickup location"
+            );
+          }
+          return;
+        }
+
+        // Use a recent cached position first so the map can center quickly.
+        const lastKnown = await Location.getLastKnownPositionAsync({
+          maxAge: 120000,
+          requiredAccuracy: 1000,
+        });
+
+        if (lastKnown && isMounted && !pickupWasManuallySet.current) {
+          const cachedCoords = {
+            latitude: lastKnown.coords.latitude,
+            longitude: lastKnown.coords.longitude,
+          };
+          setCurrentLocation(cachedCoords);
+          setPickupText("Current Location");
+        }
+
+        // Then request a fresh position from the phone's location provider.
+        const location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+          mayShowUserSettingsDialog: true,
+        });
+
+        if (!isMounted || activeBooking || pickupWasManuallySet.current) return;
+
+        const coords = {
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        };
+
+        setCurrentLocation(coords);
+        setInitialRegion({
+          ...coords,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        });
+
+        try {
+          const [address] = await Location.reverseGeocodeAsync(coords);
+          if (!isMounted || pickupWasManuallySet.current) return;
+
+          const pickupAddress = address
+            ? [address.name, address.street, address.district, address.city]
+                .filter((part, index, items) => part && items.indexOf(part) === index)
+                .join(", ")
+            : "";
+          setPickupText(pickupAddress || "Current Location");
+        } catch (error) {
+          if (isMounted && !pickupWasManuallySet.current) {
+            setPickupText("Current Location");
+          }
+        }
       } catch (error) {
-        setPickupText("Current Location");
+        console.warn("Moveon could not refresh the device location:", error);
+        if (isMounted && !currentLocation) {
+          setPickupText("Unable to get location. Search or pin your pickup.");
+        }
+      } finally {
+        locationRequestInProgress = false;
       }
-    })();
-  }, []);
+    };
+
+    // Ask once when the passenger screen opens.
+    refreshDeviceLocation(true);
+
+    // Re-check permissions and refresh GPS when the user returns from phone Settings.
+    const appStateSubscription = AppState.addEventListener("change", (nextState) => {
+      if (nextState === "active") {
+        refreshDeviceLocation(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      appStateSubscription.remove();
+    };
+  }, [activeBooking?.id]);
+
+  // initialRegion only sets the map's first viewport. Move the camera when GPS
+  // or a manually selected pickup becomes available after the map has mounted.
+  useEffect(() => {
+    if (!mapReady || !currentLocation || activeBooking) return;
+
+    mapRef.current?.animateToRegion(
+      {
+        ...currentLocation,
+        latitudeDelta: 0.012,
+        longitudeDelta: 0.012,
+      },
+      650
+    );
+  }, [
+    mapReady,
+    currentLocation?.latitude,
+    currentLocation?.longitude,
+    activeBooking?.id,
+  ]);
 
   // Request the road distance and route so the fare uses the calculated route.
   useEffect(() => {
@@ -253,6 +342,7 @@ export default function HomeScreen() {
     }
 
     if (target === "pickup") {
+      pickupWasManuallySet.current = true;
       setCurrentLocation(pinnedCoords);
       setPickupText(readableText);
     } else {
@@ -284,6 +374,7 @@ export default function HomeScreen() {
       const coords = { latitude: matches[0].latitude, longitude: matches[0].longitude };
       const target = pinMode;
       if (target === "pickup") {
+        pickupWasManuallySet.current = true;
         setCurrentLocation(coords);
         setPickupText(query);
       } else {
@@ -436,6 +527,7 @@ export default function HomeScreen() {
         showsUserLocation={true}
         showsMyLocationButton={true}
         initialRegion={initialRegion || { latitude: 8.4542, longitude: 124.6319, latitudeDelta: 0.04, longitudeDelta: 0.04 }}
+        onMapReady={() => setMapReady(true)}
         onPress={handleMapPress}
       >
         {/* Passenger Pickup Marker */}
