@@ -5,10 +5,11 @@
     "scheme": "moveon",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/adaptive-icon.png",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "newArchEnabled": true,
     "splash": {
-      "image": "./assets/adaptive-icon.png",
+      "image": "./assets/icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -19,16 +20,24 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/adaptive-icon.png"
-    },
+"favicon": "./assets/adaptive-icon.png"    },
     "plugins": [
-      "expo-router",
-      "expo-font"
-    ]
+  "expo-router",
+  "expo-font",
+  [
+    "expo-splash-screen",
+    {
+      "backgroundColor": "#ffffff",
+      "image": "./assets/adaptive-icon.png",
+      "imageWidth": 200,
+      "resizeMode": "contain"
+    }
+  ]
+]
   }
 }
