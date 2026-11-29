@@ -67,6 +67,7 @@ export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchingDestination, setIsSearchingDestination] = useState(false);
   const [pinMode, setPinMode] = useState(null);
+  const [locationSelectionMethod, setLocationSelectionMethod] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState("Cash");
   const [promoCode, setPromoCode] = useState("");
   const [tripNotes, setTripNotes] = useState("");
@@ -213,10 +214,30 @@ export default function HomeScreen() {
     setIsFormOpen(true);
   };
 
+  const startLocationSearch = (target) => {
+    setPinMode(target);
+    setLocationSelectionMethod("search");
+    setSearchQuery("");
+  };
+
+  const startLocationPin = (target) => {
+    setPinMode(target);
+    setLocationSelectionMethod("pin");
+    setSearchQuery("");
+  };
+
+  const handleCloseBookingForm = () => {
+    setIsFormOpen(false);
+    setPinMode(null);
+    setLocationSelectionMethod(null);
+  };
+
   const handleMapPress = async (e) => {
-    if (activeBooking) return;
+    // Map taps only set a location after the passenger chooses "Pin on Map".
+    if (activeBooking || locationSelectionMethod !== "pin" || !pinMode) return;
+
     const pinnedCoords = e.nativeEvent.coordinate;
-    const target = pinMode || "destination";
+    const target = pinMode;
     const fallbackText = `${pinnedCoords.latitude.toFixed(5)}, ${pinnedCoords.longitude.toFixed(5)}`;
     let readableText = fallbackText;
 
@@ -239,11 +260,18 @@ export default function HomeScreen() {
       setDestinationText(readableText);
     }
     setPinMode(null);
+    setLocationSelectionMethod(null);
+    setSearchQuery("");
   };
 
   const handleSearchDestination = async () => {
     const query = searchQuery.trim();
     if (!query || isSearchingDestination || activeBooking) return;
+
+    if (locationSelectionMethod !== "search" || !pinMode) {
+      Alert.alert("Choose a Location", "Tap Search beside Pickup or Drop-off before entering a place.");
+      return;
+    }
 
     setIsSearchingDestination(true);
     try {
@@ -252,8 +280,9 @@ export default function HomeScreen() {
         Alert.alert("Place Not Found", "Try a more complete address or nearby landmark.");
         return;
       }
+
       const coords = { latitude: matches[0].latitude, longitude: matches[0].longitude };
-      const target = pinMode || "destination";
+      const target = pinMode;
       if (target === "pickup") {
         setCurrentLocation(coords);
         setPickupText(query);
@@ -261,7 +290,10 @@ export default function HomeScreen() {
         setDestination(coords);
         setDestinationText(query);
       }
+
       setPinMode(null);
+      setLocationSelectionMethod(null);
+      setSearchQuery("");
       mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 500);
     } catch (error) {
       Alert.alert("Search Failed", "Moveon could not find that place. Check the spelling and try again.");
@@ -437,6 +469,8 @@ export default function HomeScreen() {
         onSearch={handleSearchDestination}
         loading={isSearchingDestination}
         disabled={!!activeBooking}
+        selectionMethod={locationSelectionMethod}
+        pinMode={pinMode}
         theme={theme}
       />
 
@@ -457,12 +491,15 @@ export default function HomeScreen() {
           onOpenService={() => setIsServiceModalOpen(true)}
           onCloseService={() => setIsServiceModalOpen(false)}
           onSelectService={handleSelectService}
-          onCloseForm={() => setIsFormOpen(false)}
+          onCloseForm={handleCloseBookingForm}
           onConfirmBooking={handleConfirmBooking}
-          onChoosePickup={() => setPinMode("pickup")}
-          onChooseDestination={() => setPinMode("destination")}
+          onSearchPickup={() => startLocationSearch("pickup")}
+          onPinPickup={() => startLocationPin("pickup")}
+          onSearchDestination={() => startLocationSearch("destination")}
+          onPinDestination={() => startLocationPin("destination")}
           hasPickup={!!currentLocation}
           pinMode={pinMode}
+          selectionMethod={locationSelectionMethod}
           paymentMethod={paymentMethod}
           onPaymentChange={setPaymentMethod}
           promoCode={promoCode}
