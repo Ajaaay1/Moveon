@@ -1,60 +1,109 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Logo from "./logo";
 
 export default function BookingBottomSheet({
-  isServiceOpen, isFormOpen, selectedService, pickupText, destinationText, hasDestination,
-  distance, estimatedFare, isCalculatingRoute, routeError, routeNotice, isSubmitting,
-  onOpenService, onCloseService, onSelectService, onCloseForm, onConfirmBooking, theme,
+  isServiceOpen, isFormOpen, selectedService, pickupText, destinationText,
+  hasPickup, hasDestination, pinMode, distance, estimatedFare,
+  isCalculatingRoute, routeError, routeNotice, isSubmitting,
+  paymentMethod, onPaymentChange, promoCode, onPromoChange, notes, onNotesChange,
+  rainTip, onRainTipChange, insurance, onInsuranceChange,
+  onChoosePickup, onChooseDestination, onOpenService, onCloseService,
+  onSelectService, onCloseForm, onConfirmBooking, theme,
 }) {
-  const disabled = isCalculatingRoute || !!routeError || distance <= 0 || isSubmitting;
+  const disabled = !hasPickup || !hasDestination || isCalculatingRoute ||
+    !!routeError || distance <= 0 || isSubmitting;
+  const muted = theme.textMuted || "#64748b";
   if (isServiceOpen) {
     return (
       <View style={[styles.expanded, { backgroundColor: theme.surface }]}>
         <View style={styles.header}>
-          <Text style={[styles.title, { color: theme.text }]}>Book a Ride</Text>
-          <TouchableOpacity onPress={onCloseService}><Ionicons name="close" size={24} color={theme.text} /></TouchableOpacity>
+          <Text style={[styles.title, { color: theme.text }]}>Choose your ride</Text>
+          <TouchableOpacity onPress={onCloseService}><Ionicons name="close" size={25} color={theme.text} /></TouchableOpacity>
         </View>
-        <Text style={styles.label}>Select a service type</Text>
-        <TouchableOpacity style={styles.serviceCard} activeOpacity={0.8} onPress={() => onSelectService("Motorcycle")}>
-          <Logo size={40} />
+        <Text style={[styles.sectionLabel, { color: muted }]}>Available service</Text>
+        <TouchableOpacity style={styles.serviceCard} activeOpacity={0.85} onPress={() => onSelectService("Motorcycle")}>
+          <Logo size={64} />
           <Text style={[styles.serviceText, { color: theme.text }]}>Motorcycle</Text>
+          <Text style={styles.serviceHint}>Fast and convenient rides</Text>
         </TouchableOpacity>
       </View>
     );
   }
   if (isFormOpen) {
     return (
-      <View style={[styles.expanded, { backgroundColor: theme.surface }]}>
+      <View style={[styles.expanded, styles.formSheet, { backgroundColor: theme.surface }]}>
+        <View style={styles.handle} />
         <View style={styles.header}>
-          <Text style={[styles.title, { color: theme.text }]}>Book {selectedService}</Text>
-          <TouchableOpacity onPress={onCloseForm}><Ionicons name="close" size={24} color={theme.text} /></TouchableOpacity>
-        </View>
-        <View style={[styles.input, { backgroundColor: theme.surfaceMuted }]}>
-          <Ionicons name="location" size={20} color="#0284c7" />
-          <View style={styles.locationText}>
-            <Text style={styles.inputLabel}>Pickup Location</Text>
-            <Text style={[styles.inputValue, { color: theme.text }]}>{pickupText}</Text>
+          <View>
+            <Text style={[styles.title, { color: theme.text }]}>Your trip details</Text>
+            <Text style={[styles.sectionLabel, { color: muted, marginBottom: 0 }]}>{selectedService || "Motorcycle"}</Text>
           </View>
+          <TouchableOpacity onPress={onCloseForm}><Ionicons name="close" size={25} color={theme.text} /></TouchableOpacity>
         </View>
-        <View style={[styles.input, { backgroundColor: theme.surfaceMuted }]}>
-          <Ionicons name="pin" size={20} color="#ef4444" />
-          <View style={styles.locationText}>
-            <Text style={styles.inputLabel}>Destination</Text>
-            <Text style={[styles.inputValue, { color: theme.text }]}>{destinationText || "Tap the map to choose a destination"}</Text>
-          </View>
+
+        <View style={styles.locationCard}>
+          <TouchableOpacity style={styles.locationRow} onPress={onChoosePickup} activeOpacity={0.75}>
+            <Ionicons name="radio-button-on" size={21} color="#0284c7" />
+            <View style={styles.locationText}>
+              <Text style={styles.inputLabel}>PICKUP</Text>
+              <Text numberOfLines={2} style={[styles.inputValue, { color: theme.text }]}>{pickupText || "Choose pickup on map"}</Text>
+            </View>
+            <Text style={styles.changeText}>{pinMode === "pickup" ? "Pinning…" : "Pin"}</Text>
+          </TouchableOpacity>
+          <View style={styles.divider} />
+          <TouchableOpacity style={styles.locationRow} onPress={onChooseDestination} activeOpacity={0.75}>
+            <Ionicons name="location" size={22} color="#f97316" />
+            <View style={styles.locationText}>
+              <Text style={styles.inputLabel}>DROP-OFF</Text>
+              <Text numberOfLines={2} style={[styles.inputValue, { color: theme.text }]}>{destinationText || "Choose destination on map"}</Text>
+            </View>
+            <Text style={styles.changeText}>{pinMode === "destination" ? "Pinning…" : "Pin"}</Text>
+          </TouchableOpacity>
         </View>
         <Text style={styles.hint}>
-          {isCalculatingRoute ? "Calculating route and fare..." : routeError ? routeError : routeNotice ? routeNotice : hasDestination ? `Route distance: ${distance.toFixed(2)} km` : "Tap anywhere on the map to set your destination."}
+          {pinMode ? "Tap the map to place the selected pin." :
+            isCalculatingRoute ? "Calculating route and fare…" :
+            routeError || routeNotice || (hasPickup && hasDestination ? `Route distance: ${distance.toFixed(2)} km` : "Set both pickup and drop-off pins to continue.")}
         </Text>
-        <View style={styles.fareBox}>
-          <Text style={styles.inputLabel}>Estimated Fare</Text>
-          <Text style={styles.fareAmount}>{distance > 0 && !routeError ? `₱${estimatedFare.toFixed(2)}` : "—"}</Text>
-          <Text style={styles.note}>₱50 base fare + ₱25 per estimated kilometer. Final distance may vary when Mapbox is unavailable.</Text>
-        </View>
-        <TouchableOpacity style={[styles.confirmButton, disabled && styles.disabled]} onPress={onConfirmBooking} activeOpacity={0.8} disabled={disabled}>
-          <Text style={styles.confirmText}>{isSubmitting ? "Submitting..." : "Review and Confirm Booking"}</Text>
+
+        <ScrollView style={styles.optionsScroll} showsVerticalScrollIndicator={false}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Payment method</Text>
+          <View style={styles.choiceRow}>
+            {["Cash", "Promo"].map((item) => (
+              <TouchableOpacity key={item} onPress={() => onPaymentChange(item)} style={[styles.choice, paymentMethod === item && styles.choiceSelected]}>
+                <Ionicons name={item === "Cash" ? "cash-outline" : "pricetag-outline"} size={18} color={paymentMethod === item ? "#0284c7" : muted} />
+                <Text style={[styles.choiceText, { color: theme.text }]}>{item}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {paymentMethod === "Promo" && (
+            <TextInput value={promoCode} onChangeText={onPromoChange} placeholder="Enter promo code" placeholderTextColor={muted} autoCapitalize="characters" style={[styles.textField, { color: theme.text, borderColor: theme.border || "#dbe4ee" }]} />
+          )}
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Trip notes</Text>
+          <TextInput value={notes} onChangeText={onNotesChange} placeholder="Add pickup instructions (optional)" placeholderTextColor={muted} multiline style={[styles.textField, styles.notesField, { color: theme.text, borderColor: theme.border || "#dbe4ee" }]} />
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Trip add-ons</Text>
+          <TouchableOpacity style={styles.optionRow} onPress={() => onInsuranceChange(!insurance)}>
+            <Ionicons name="shield-checkmark-outline" size={20} color="#0284c7" />
+            <Text style={[styles.optionText, { color: theme.text }]}>Insurance Plus</Text>
+            <Text style={styles.toggleText}>{insurance ? "Added ✓" : "Add"}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.optionRow} onPress={() => onRainTipChange(rainTip === 0 ? 20 : 0)}>
+            <Ionicons name="rainy-outline" size={20} color="#0284c7" />
+            <Text style={[styles.optionText, { color: theme.text }]}>Rain tip</Text>
+            <Text style={styles.toggleText}>{rainTip ? `₱${rainTip} ✓` : "Add ₱20"}</Text>
+          </TouchableOpacity>
+          <View style={styles.fareBox}>
+            <View style={styles.fareRow}>
+              <Text style={styles.inputLabel}>ESTIMATED FARE</Text>
+              <Text style={styles.fareAmount}>{distance > 0 && !routeError ? `₱${(estimatedFare + rainTip).toFixed(2)}` : "—"}</Text>
+            </View>
+            <Text style={styles.note}>Includes selected rain tip if added. Final fare is based on the available route estimate.</Text>
+          </View>
+        </ScrollView>
+        <TouchableOpacity style={[styles.confirmButton, disabled && styles.disabled]} onPress={onConfirmBooking} activeOpacity={0.85} disabled={disabled}>
+          <Text style={styles.confirmText}>{isSubmitting ? "Sending request…" : "Book Motorcycle"}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -62,35 +111,54 @@ export default function BookingBottomSheet({
   return (
     <View style={[styles.bottom, { backgroundColor: theme.surface }]}>
       <TouchableOpacity style={styles.serviceRow} onPress={onOpenService} activeOpacity={0.7}>
-        <Text style={[styles.serviceText, { color: theme.text }]}>🛵 Choose Service ›</Text>
+        <Text style={[styles.serviceText, { color: theme.text }]}>🛵 Motorcycle</Text>
+        <Ionicons name="chevron-forward" size={20} color="#0284c7" />
       </TouchableOpacity>
-      <TouchableOpacity style={styles.bookButton} onPress={onOpenService} activeOpacity={0.8}>
-        <Text style={styles.bookText}>Book a Ride</Text>
+      <Text style={styles.hint}>Choose your pickup and drop-off points on the map.</Text>
+      <TouchableOpacity style={styles.bookButton} onPress={onOpenService} activeOpacity={0.85}>
+        <Text style={styles.confirmText}>Choose service</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bottom: { position: "absolute", bottom: 0, left: 0, right: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 40, elevation: 10 },
-  serviceRow: { flexDirection: "row", alignItems: "center", marginBottom: 16 },
-  serviceText: { fontSize: 16, fontWeight: "bold" },
-  bookButton: { backgroundColor: "#e2e8f0", paddingVertical: 16, borderRadius: 30, alignItems: "center" },
-  bookText: { color: "#64748b", fontSize: 16, fontWeight: "bold" },
-  expanded: { position: "absolute", bottom: 0, left: 0, right: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40, elevation: 15, zIndex: 20 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 },
-  title: { fontSize: 20, fontWeight: "bold" },
-  label: { fontSize: 14, color: "#64748b", marginBottom: 16, fontWeight: "600" },
-  serviceCard: { width: 140, backgroundColor: "#f0fdf4", borderWidth: 1, borderColor: "#bbf7d0", borderRadius: 16, padding: 16, alignItems: "center", gap: 10 },
-  input: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: "#e2e8f0", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12, gap: 10 },
+  bottom: { position: "absolute", bottom: 0, left: 0, right: 0, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 22, paddingTop: 18, paddingBottom: 34, elevation: 12 },
+  expanded: { position: "absolute", bottom: 0, left: 0, right: 0, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 28, elevation: 18, zIndex: 20 },
+  formSheet: { maxHeight: "82%" },
+  handle: { alignSelf: "center", width: 42, height: 5, borderRadius: 5, backgroundColor: "#cbd5e1", marginBottom: 14 },
+  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+  title: { fontSize: 21, fontWeight: "800" },
+  sectionLabel: { fontSize: 13, color: "#64748b", marginBottom: 14, fontWeight: "600" },
+  serviceCard: { width: "100%", backgroundColor: "#e0f2fe", borderRadius: 20, padding: 20, alignItems: "center", gap: 7 },
+  serviceText: { fontSize: 17, fontWeight: "800" },
+  serviceHint: { fontSize: 12, color: "#64748b" },
+  locationCard: { borderWidth: 1, borderColor: "#dbeafe", borderRadius: 16, paddingHorizontal: 13, backgroundColor: "#f8fbff" },
+  locationRow: { flexDirection: "row", alignItems: "center", paddingVertical: 13, gap: 11 },
   locationText: { flex: 1 },
-  inputLabel: { fontSize: 11, color: "#64748b", marginBottom: 2 },
-  inputValue: { fontSize: 15, fontWeight: "500" },
-  hint: { fontSize: 12, color: "#64748b", marginBottom: 16, fontStyle: "italic" },
-  fareBox: { backgroundColor: "#f0f9ff", borderRadius: 12, padding: 14, marginBottom: 14 },
-  fareAmount: { color: "#0284c7", fontSize: 24, fontWeight: "bold", marginTop: 3 },
-  note: { color: "#64748b", fontSize: 10, marginTop: 3 },
-  confirmButton: { backgroundColor: "#0284c7", paddingVertical: 16, borderRadius: 30, alignItems: "center" },
-  confirmText: { color: "#ffffff", fontSize: 16, fontWeight: "bold" },
+  inputLabel: { fontSize: 10, color: "#64748b", fontWeight: "800", letterSpacing: 0.6 },
+  inputValue: { fontSize: 14, fontWeight: "700", marginTop: 3 },
+  changeText: { color: "#0284c7", fontSize: 13, fontWeight: "800" },
+  divider: { height: 1, backgroundColor: "#e2e8f0", marginLeft: 31 },
+  hint: { fontSize: 11, color: "#64748b", marginTop: 9, marginBottom: 10 },
+  optionsScroll: { flexGrow: 0, marginTop: 3 },
+  sectionTitle: { fontSize: 14, fontWeight: "800", marginTop: 12, marginBottom: 8 },
+  choiceRow: { flexDirection: "row", gap: 10 },
+  choice: { flex: 1, borderWidth: 1, borderColor: "#dbe4ee", borderRadius: 12, padding: 11, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  choiceSelected: { borderColor: "#0284c7", backgroundColor: "#e0f2fe" },
+  choiceText: { fontSize: 13, fontWeight: "700" },
+  textField: { borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, paddingVertical: 10, marginTop: 8, fontSize: 13 },
+  notesField: { minHeight: 54, textAlignVertical: "top" },
+  optionRow: { flexDirection: "row", alignItems: "center", paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#e2e8f0", gap: 10 },
+  optionText: { flex: 1, fontSize: 13, fontWeight: "600" },
+  toggleText: { color: "#0284c7", fontSize: 12, fontWeight: "800" },
+  fareBox: { backgroundColor: "#eff8ff", borderRadius: 14, padding: 13, marginTop: 14, marginBottom: 10 },
+  fareRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  fareAmount: { color: "#0284c7", fontSize: 23, fontWeight: "900" },
+  note: { color: "#64748b", fontSize: 10, marginTop: 5 },
+  confirmButton: { backgroundColor: "#0ea5e9", paddingVertical: 15, borderRadius: 28, alignItems: "center", marginTop: 10 },
+  confirmText: { color: "#ffffff", fontSize: 15, fontWeight: "800" },
+  bookButton: { backgroundColor: "#0ea5e9", paddingVertical: 15, borderRadius: 28, alignItems: "center", marginTop: 8 },
+  serviceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 7 },
   disabled: { opacity: 0.45 },
 });
