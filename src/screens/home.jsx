@@ -7,9 +7,10 @@ import {
   View, 
   Alert, 
   BackHandler,
+  Platform,
 } from "react-native";
 import { Redirect, useRouter, useLocalSearchParams } from "expo-router";
-import MapView, { Marker, Polyline } from 'react-native-maps';
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import DestinationSearch from "../components/DestinationSearch";
@@ -523,6 +524,7 @@ export default function HomeScreen() {
       {/* 2. MAP VIEW */}
       <MapView
         ref={mapRef}
+        provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
         style={styles.map}
         showsUserLocation={true}
         showsMyLocationButton={true}
