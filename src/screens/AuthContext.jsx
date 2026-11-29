@@ -524,26 +524,16 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logoutUser = async () => {
-    let availabilityWarning = null;
-
     if (session?.user?.id && currentUser?.role === "driver") {
-      const { error: availabilityError } = await supabase
+      await supabase
         .from("driver_profiles")
         .update({ is_online: false })
         .eq("user_id", session.user.id);
-
-      if (availabilityError) {
-        availabilityWarning = "Your driver status could not be updated to offline: " + availabilityError.message;
-        console.warn(availabilityWarning);
-      }
     }
-
-    // Always allow the user to sign out, even if the network prevents the
-    // best-effort availability update.
     const { error } = await supabase.auth.signOut();
     if (error) return { success: false, message: error.message };
     setCurrentUser(null);
-    return { success: true, warning: availabilityWarning };
+    return { success: true };
   };
 
   const resetPassword = async (email) => {
@@ -596,11 +586,6 @@ export const AuthProvider = ({ children }) => {
         destination_coords: booking.destinationCoords || null,
         fare: booking.fare || "₱120.00",
         distance: booking.distance || "3.5 km",
-        payment_method: booking.paymentMethod || "Cash",
-        promo_code: booking.promoCode || null,
-        trip_notes: booking.notes || null,
-        rain_tip: Number(booking.rainTip || 0),
-        insurance_plus: booking.insurancePlus === true,
         status: "searching",
       })
       .select("*")
@@ -653,35 +638,15 @@ export const AuthProvider = ({ children }) => {
       "completed": "completed",
     })[status] || status;
 
-    const currentDbStatus = ({
-      "Proceed to Pick Up": "accepted",
-      "Arrived at Pick Up": "arrived",
-      "Passenger Picked Up": "in_progress",
-    })[activeBooking.status];
-
-    const nextStatusByCurrent = {
-      accepted: "arrived",
-      arrived: "in_progress",
-      in_progress: "completed",
-    };
-
-    if (!currentDbStatus || nextStatusByCurrent[currentDbStatus] !== dbStatus) {
-      return { success: false, message: "This ride status cannot be updated from its current state." };
-    }
-
     const { data, error } = await supabase
       .from("bookings")
       .update({ status: dbStatus, updated_at: new Date().toISOString() })
       .eq("id", activeBooking.id)
       .eq("driver_id", session.user.id)
-      .eq("status", currentDbStatus)
       .select("*")
       .maybeSingle();
 
     if (error) return { success: false, message: error.message };
-    if (!data) {
-      return { success: false, message: "This ride was already updated or is no longer assigned to you. Refresh your bookings." };
-    }
 
     if (dbStatus === "completed") setActiveBooking(null);
     else setActiveBooking(mapBooking(data));
@@ -691,43 +656,30 @@ export const AuthProvider = ({ children }) => {
 
   const clearBooking = async () => {
     if (!activeBooking?.id || !session?.user?.id) {
-      return { success: false, message: "No active booking was found." };
+      setActiveBooking(null);
+      return { success: true };
     }
 
     if (activeBooking.status !== "Waiting for driver") {
-      return {
-        success: false,
-        message: "This ride has already been accepted. It cannot be cancelled from this screen.",
-      };
+      setActiveBooking(null);
+      return { success: true };
     }
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("bookings")
       .update({ status: "cancelled", updated_at: new Date().toISOString() })
       .eq("id", activeBooking.id)
       .eq("passenger_id", session.user.id)
-      .eq("status", "searching")
-      .select("id")
-      .maybeSingle();
+      .eq("status", "searching");
 
     if (error) return { success: false, message: error.message };
-    if (!data) {
-      return {
-        success: false,
-        message: "The booking could not be cancelled because its status has already changed. Refresh your ride details.",
-      };
-    }
-
     setActiveBooking(null);
     return { success: true };
   };
 
   const submitRiderRating = async (bookingId, rating) => {
-    if (!session?.user?.id || !activeBooking?.driver_id || bookingId !== activeBooking.id) {
-      return { success: false, message: "The completed ride details are missing or do not match this booking." };
-    }
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-      return { success: false, message: "Please choose a rating from 1 to 5 stars." };
+    if (!session?.user?.id || !activeBooking?.driver_id) {
+      return { success: false, message: "The completed ride details are missing." };
     }
 
     const { data: existing, error: existingError } = await supabase

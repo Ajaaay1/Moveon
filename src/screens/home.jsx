@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
 import { 
-  AppState,
   StyleSheet, 
   Text,
   TouchableOpacity, 
@@ -9,8 +8,7 @@ import {
   BackHandler,
 } from "react-native";
 import { Redirect, useRouter, useLocalSearchParams } from "expo-router";
-import MoveonMap from "../components/MoveonMap";
-import { reverseGeocodeMapbox, searchMapboxPlace } from "../lib/mapbox";
+import MapView, { Marker, Polyline } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import DestinationSearch from "../components/DestinationSearch";
@@ -39,15 +37,14 @@ const getEstimatedRoadDistanceKm = (start, end) => {
 export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const cameraRef = useRef(null);
+  const mapRef = useRef(null);
   
   // Connect AuthContext
   const { currentUser, activeBooking, createBooking, clearBooking, submitRiderRating, isDark, theme } = useContext(AuthContext);
   const styles = createStyles(isDark);
   
   // Location States
-  const [mapReady, setMapReady] = useState(false);
-  const pickupWasManuallySet = useRef(false);
+  const [initialRegion, setInitialRegion] = useState(null);
   const [currentLocation, setCurrentLocation] = useState(null);
   const [destination, setDestination] = useState(null);
   const [destinationText, setDestinationText] = useState("");
@@ -69,120 +66,41 @@ export default function HomeScreen() {
   const [selectedService, setSelectedService] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchingDestination, setIsSearchingDestination] = useState(false);
-  const [pinMode, setPinMode] = useState(null);
-  const [locationSelectionMethod, setLocationSelectionMethod] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState("Cash");
-  const [promoCode, setPromoCode] = useState("");
-  const [tripNotes, setTripNotes] = useState("");
-  const [rainTip, setRainTip] = useState(0);
-  const [insurancePlus, setInsurancePlus] = useState(false);
 
 
   useEffect(() => {
-    let isMounted = true;
-    let locationRequestInProgress = false;
-
-    const refreshDeviceLocation = async (askForPermission = false) => {
-      if (locationRequestInProgress || activeBooking || pickupWasManuallySet.current) return;
-      locationRequestInProgress = true;
+    (async () => {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Denied', 'Permission to access location was denied.');
+        return;
+      }
+      let location = await Location.getCurrentPositionAsync({});
+      const coords = {
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      };
+      
+      setCurrentLocation(coords);
+      setInitialRegion({
+        ...coords,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      });
 
       try {
-        const permission = askForPermission
-          ? await Location.requestForegroundPermissionsAsync()
-          : await Location.getForegroundPermissionsAsync();
-
-        if (!permission.granted) {
-          if (isMounted && !currentLocation) {
-            setPickupText(
-              permission.canAskAgain
-                ? "Enable location access or choose a pickup location"
-                : "Enable location in phone settings or choose a pickup location"
-            );
-          }
-          return;
-        }
-
-        // Use a recent cached position first so the map can center quickly.
-        const lastKnown = await Location.getLastKnownPositionAsync({
-          maxAge: 120000,
-          requiredAccuracy: 1000,
-        });
-
-        if (lastKnown && isMounted && !pickupWasManuallySet.current) {
-          const cachedCoords = {
-            latitude: lastKnown.coords.latitude,
-            longitude: lastKnown.coords.longitude,
-          };
-          setCurrentLocation(cachedCoords);
-          setPickupText("Current Location");
-        }
-
-        // Then request a fresh position from the phone's location provider.
-        const location = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-          mayShowUserSettingsDialog: true,
-        });
-
-        if (!isMounted || activeBooking || pickupWasManuallySet.current) return;
-
-        const coords = {
-          latitude: location.coords.latitude,
-          longitude: location.coords.longitude,
-        };
-
-        setCurrentLocation(coords);
-        try {
-          const pickupAddress = await reverseGeocodeMapbox(coords);
-          if (!isMounted || pickupWasManuallySet.current) return;
-          setPickupText(pickupAddress || "Current Location");
-        } catch (error) {
-          if (isMounted && !pickupWasManuallySet.current) {
-            setPickupText("Current Location");
-          }
-        }
+        const [address] = await Location.reverseGeocodeAsync(coords);
+        const pickupAddress = address
+          ? [address.name, address.street, address.district, address.city]
+              .filter((part, index, items) => part && items.indexOf(part) === index)
+              .join(", ")
+          : "";
+        setPickupText(pickupAddress || "Current Location");
       } catch (error) {
-        console.warn("Moveon could not refresh the device location:", error);
-        if (isMounted && !currentLocation) {
-          setPickupText("Unable to get location. Search or pin your pickup.");
-        }
-      } finally {
-        locationRequestInProgress = false;
+        setPickupText("Current Location");
       }
-    };
-
-    // Ask once when the passenger screen opens.
-    refreshDeviceLocation(true);
-
-    // Re-check permissions and refresh GPS when the user returns from phone Settings.
-    const appStateSubscription = AppState.addEventListener("change", (nextState) => {
-      if (nextState === "active") {
-        refreshDeviceLocation(false);
-      }
-    });
-
-    return () => {
-      isMounted = false;
-      appStateSubscription.remove();
-    };
-  }, [activeBooking?.id]);
-
-  // initialRegion only sets the map's first viewport. Move the camera when GPS
-  // or a manually selected pickup becomes available after the map has mounted.
-  useEffect(() => {
-    if (!mapReady || !currentLocation || activeBooking) return;
-
-    cameraRef.current?.setCamera({
-      centerCoordinate: [currentLocation.longitude, currentLocation.latitude],
-      zoomLevel: 14,
-      animationDuration: 650,
-      animationMode: "easeTo",
-    });
-  }, [
-    mapReady,
-    currentLocation?.latitude,
-    currentLocation?.longitude,
-    activeBooking?.id,
-  ]);
+    })();
+  }, []);
 
   // Request the road distance and route so the fare uses the calculated route.
   useEffect(() => {
@@ -289,92 +207,53 @@ export default function HomeScreen() {
     setIsFormOpen(true);
   };
 
-  const startLocationSearch = (target) => {
-    setPinMode(target);
-    setLocationSelectionMethod("search");
-    setSearchQuery("");
-  };
-
-  const startLocationPin = (target) => {
-    setPinMode(target);
-    setLocationSelectionMethod("pin");
-    setSearchQuery("");
-  };
-
-  const handleCloseBookingForm = () => {
-    setIsFormOpen(false);
-    setPinMode(null);
-    setLocationSelectionMethod(null);
-  };
-
   const handleMapPress = async (e) => {
-    // Map taps only set a location after the passenger chooses "Pin on Map".
-    if (activeBooking || locationSelectionMethod !== "pin" || !pinMode) return;
+    if (activeBooking) return;
 
-    const [longitude, latitude] = e?.geometry?.coordinates || [];
-    if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return;
-
-    const pinnedCoords = { latitude, longitude };
-    const target = pinMode;
-    const fallbackText = `${pinnedCoords.latitude.toFixed(5)}, ${pinnedCoords.longitude.toFixed(5)}`;
-    let readableText = fallbackText;
+    const pinnedCoords = e.nativeEvent.coordinate;
+    setDestination(pinnedCoords);
+    setDestinationText(`${pinnedCoords.latitude.toFixed(4)}, ${pinnedCoords.longitude.toFixed(4)}`);
 
     try {
-      readableText = await reverseGeocodeMapbox(pinnedCoords) || fallbackText;
+      const [address] = await Location.reverseGeocodeAsync(pinnedCoords);
+      const readableAddress = address
+        ? [address.name, address.street, address.district, address.city]
+            .filter((part, index, items) => part && items.indexOf(part) === index)
+            .join(", ")
+        : "";
+      if (readableAddress) setDestinationText(readableAddress);
     } catch (error) {
-      console.log("Pinned location reverse geocoding error:", error);
+      console.log("Destination reverse geocoding error:", error);
     }
 
-    if (target === "pickup") {
-      pickupWasManuallySet.current = true;
-      setCurrentLocation(pinnedCoords);
-      setPickupText(readableText);
-    } else {
-      setDestination(pinnedCoords);
-      setDestinationText(readableText);
-    }
-    setPinMode(null);
-    setLocationSelectionMethod(null);
-    setSearchQuery("");
+    if (!isFormOpen) setIsServiceModalOpen(true);
   };
 
   const handleSearchDestination = async () => {
     const query = searchQuery.trim();
     if (!query || isSearchingDestination || activeBooking) return;
 
-    if (locationSelectionMethod !== "search" || !pinMode) {
-      Alert.alert("Choose a Location", "Tap Search beside Pickup or Drop-off before entering a place.");
-      return;
-    }
-
     setIsSearchingDestination(true);
     try {
-      const match = await searchMapboxPlace(query, currentLocation);
-      if (!match) {
-        Alert.alert("Place Not Found", "Try a more complete address or nearby place.");
+      const matches = await Location.geocodeAsync(query);
+      if (!matches?.length) {
+        Alert.alert("Place Not Found", "Try a more complete address or nearby landmark.");
         return;
       }
 
-      const coords = match.coordinates;
-      const target = pinMode;
-      if (target === "pickup") {
-        pickupWasManuallySet.current = true;
-        setCurrentLocation(coords);
-        setPickupText(match.placeName || query);
-      } else {
-        setDestination(coords);
-        setDestinationText(match.placeName || query);
-      }
-
-      setPinMode(null);
-      setLocationSelectionMethod(null);
-      setSearchQuery("");
-      cameraRef.current?.setCamera({
-        centerCoordinate: [coords.longitude, coords.latitude],
-        zoomLevel: 14,
-        animationDuration: 500,
-        animationMode: "easeTo",
-      });
+      const coords = {
+        latitude: matches[0].latitude,
+        longitude: matches[0].longitude,
+      };
+      setDestination(coords);
+      setDestinationText(query);
+      mapRef.current?.animateToRegion({
+        ...coords,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      }, 500);
+      setIsFormOpen(false);
+      setIsServiceModalOpen(true);
     } catch (error) {
       Alert.alert("Search Failed", "Moveon could not find that place. Check the spelling and try again.");
     } finally {
@@ -395,12 +274,11 @@ export default function HomeScreen() {
     setSearchQuery(String(params.savedName || ""));
     setIsFormOpen(false);
     setIsServiceModalOpen(true);
-    cameraRef.current?.setCamera({
-      centerCoordinate: [coords.longitude, coords.latitude],
-      zoomLevel: 14,
-      animationDuration: 500,
-      animationMode: "easeTo",
-    });
+    mapRef.current?.animateToRegion({
+      ...coords,
+      latitudeDelta: 0.01,
+      longitudeDelta: 0.01,
+    }, 500);
   }, [params.savedLat, params.savedLng, params.savedName, params.selectionId]);
 
   const estimatedFare = distance > 0 ? 50 + (distance * 25) : 0;
@@ -417,12 +295,7 @@ export default function HomeScreen() {
       destinationText,
       pickup: pickupText || "Current Location",
       distance: `${distance.toFixed(2)} km`,
-      fare: `₱${(estimatedFare + rainTip).toFixed(2)}`,
-      paymentMethod,
-      promoCode: paymentMethod === "Promo" ? promoCode.trim() : "",
-      notes: tripNotes.trim(),
-      rainTip,
-      insurancePlus,
+      fare: `₱${estimatedFare.toFixed(2)}`,
     });
 
     setIsSubmittingBooking(false);
@@ -440,11 +313,7 @@ export default function HomeScreen() {
       return;
     }
     if (!destination) {
-      Alert.alert("Destination Required", "Pin your drop-off location on the map first.");
-      return;
-    }
-    if (!pickupText || pickupText === "Getting current location...") {
-      Alert.alert("Pickup Required", "Wait for your current location or pin a pickup point.");
+      Alert.alert("Destination Required", "Tap the map to set your destination.");
       return;
     }
     if (isCalculatingRoute) {
@@ -511,16 +380,38 @@ export default function HomeScreen() {
   return (
     <View style={styles.container}>
       {/* 2. MAP VIEW */}
-      <MoveonMap
-        ref={cameraRef}
-        pickupCoords={activeBooking?.pickupCoords || currentLocation}
-        destinationCoords={destination}
-        routeCoordinates={routeCoordinates}
-        showUserLocation={true}
-        onMapReady={() => setMapReady(true)}
-        onMapError={(event) => console.warn("Mapbox map loading error:", event)}
+      <MapView
+        ref={mapRef}
+        style={styles.map}
+        showsUserLocation={true}
+        showsMyLocationButton={true}
+        initialRegion={initialRegion || { latitude: 8.4542, longitude: 124.6319, latitudeDelta: 0.04, longitudeDelta: 0.04 }}
         onPress={handleMapPress}
-      />
+      >
+        {/* Passenger Pickup Marker */}
+        {(activeBooking?.pickupCoords || currentLocation) && (
+          <Marker
+            coordinate={activeBooking?.pickupCoords || currentLocation}
+            title="Pickup Location"
+            pinColor="#0284c7"
+          />
+        )}
+
+        {/* Destination Marker */}
+        {destination && (
+          <Marker coordinate={destination} title="Destination" pinColor="#ef4444" />
+        )}
+
+        {/* Calculated road route to the passenger destination */}
+        {routeCoordinates.length > 0 && (
+          <Polyline
+            coordinates={routeCoordinates}
+            strokeWidth={4}
+            strokeColor="#0284c7"
+          />
+        )}
+
+      </MapView>
 
       <DestinationSearch
         value={searchQuery}
@@ -528,8 +419,6 @@ export default function HomeScreen() {
         onSearch={handleSearchDestination}
         loading={isSearchingDestination}
         disabled={!!activeBooking}
-        selectionMethod={locationSelectionMethod}
-        pinMode={pinMode}
         theme={theme}
       />
 
@@ -537,7 +426,6 @@ export default function HomeScreen() {
         <BookingBottomSheet
           isServiceOpen={isServiceModalOpen}
           isFormOpen={isFormOpen}
-          isPinningLocation={locationSelectionMethod === "pin" && !!pinMode}
           selectedService={selectedService}
           pickupText={pickupText}
           destinationText={destinationText}
@@ -551,25 +439,8 @@ export default function HomeScreen() {
           onOpenService={() => setIsServiceModalOpen(true)}
           onCloseService={() => setIsServiceModalOpen(false)}
           onSelectService={handleSelectService}
-          onCloseForm={handleCloseBookingForm}
+          onCloseForm={() => setIsFormOpen(false)}
           onConfirmBooking={handleConfirmBooking}
-          onSearchPickup={() => startLocationSearch("pickup")}
-          onPinPickup={() => startLocationPin("pickup")}
-          onSearchDestination={() => startLocationSearch("destination")}
-          onPinDestination={() => startLocationPin("destination")}
-          hasPickup={!!currentLocation}
-          pinMode={pinMode}
-          selectionMethod={locationSelectionMethod}
-          paymentMethod={paymentMethod}
-          onPaymentChange={setPaymentMethod}
-          promoCode={promoCode}
-          onPromoChange={setPromoCode}
-          notes={tripNotes}
-          onNotesChange={setTripNotes}
-          rainTip={rainTip}
-          onRainTipChange={setRainTip}
-          insurance={insurancePlus}
-          onInsuranceChange={setInsurancePlus}
           theme={theme}
         />
       )}
@@ -686,6 +557,7 @@ export default function HomeScreen() {
 
 const createStyles = (isDark) => StyleSheet.create({
   container: { flex: 1 },
+  map: { ...StyleSheet.absoluteFillObject },
   loadingContainer: {
     flex: 1,
     backgroundColor: isDark ? "#111c2e" : "#ffffff",
