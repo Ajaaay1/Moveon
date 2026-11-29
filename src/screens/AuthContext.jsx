@@ -586,6 +586,11 @@ export const AuthProvider = ({ children }) => {
         destination_coords: booking.destinationCoords || null,
         fare: booking.fare || "₱120.00",
         distance: booking.distance || "3.5 km",
+        payment_method: booking.paymentMethod || "Cash",
+        promo_code: booking.promoCode || null,
+        trip_notes: booking.notes || null,
+        rain_tip: Number(booking.rainTip || 0),
+        insurance_plus: booking.insurancePlus === true,
         status: "searching",
       })
       .select("*")
