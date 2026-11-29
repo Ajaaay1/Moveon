@@ -1,10 +1,10 @@
-import React from "react";
-import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import { Animated, Dimensions, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Logo from "./logo";
 
 export default function BookingBottomSheet({
-  isServiceOpen, isFormOpen, selectedService, pickupText, destinationText,
+  isServiceOpen, isFormOpen, isPinningLocation, selectedService, pickupText, destinationText,
   hasPickup, hasDestination, pinMode, selectionMethod, distance, estimatedFare,
   isCalculatingRoute, routeError, routeNotice, isSubmitting,
   paymentMethod, onPaymentChange, promoCode, onPromoChange, notes, onNotesChange,
@@ -12,6 +12,25 @@ export default function BookingBottomSheet({
   onSearchPickup, onPinPickup, onSearchDestination, onPinDestination, onOpenService, onCloseService,
   onSelectService, onCloseForm, onConfirmBooking, theme,
 }) {
+  const sheetTranslateY = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(sheetTranslateY, {
+      toValue: isPinningLocation ? 1 : 0,
+      duration: 260,
+      useNativeDriver: true,
+    }).start();
+  }, [isPinningLocation, sheetTranslateY]);
+
+  const sheetAnimationStyle = {
+    transform: [{
+      translateY: sheetTranslateY.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, Dimensions.get("window").height],
+      }),
+    }],
+  };
+
   const disabled = !hasPickup || !hasDestination || isCalculatingRoute ||
     !!routeError || distance <= 0 || isSubmitting;
   const muted = theme.textMuted || "#64748b";
@@ -33,7 +52,7 @@ export default function BookingBottomSheet({
   }
   if (isFormOpen) {
     return (
-      <View style={[styles.expanded, styles.formSheet, { backgroundColor: theme.surface }]}>
+      <Animated.View style={[styles.expanded, styles.formSheet, { backgroundColor: theme.surface }, sheetAnimationStyle]}>
         <View style={styles.handle} />
         <View style={styles.header}>
           <View>
@@ -151,7 +170,7 @@ export default function BookingBottomSheet({
         <TouchableOpacity style={[styles.confirmButton, disabled && styles.disabled]} onPress={onConfirmBooking} activeOpacity={0.85} disabled={disabled}>
           <Text style={styles.confirmText}>{isSubmitting ? "Sending request…" : "Book Motorcycle"}</Text>
         </TouchableOpacity>
-      </View>
+      </Animated.View>
     );
   }
   return (

@@ -537,6 +537,7 @@ export default function HomeScreen() {
         <BookingBottomSheet
           isServiceOpen={isServiceModalOpen}
           isFormOpen={isFormOpen}
+          isPinningLocation={locationSelectionMethod === "pin" && !!pinMode}
           selectedService={selectedService}
           pickupText={pickupText}
           destinationText={destinationText}
