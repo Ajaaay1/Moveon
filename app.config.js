@@ -13,6 +13,11 @@ module.exports = ({ config }) => ({
           "Moveon uses your location to show your position and set pickup points.",
       },
     ],
-    "@rnmapbox/maps",
+    [
+      "@rnmapbox/maps",
+      {
+        RNMapboxMapsVersion: "11.33.0",
+      },
+    ],
   ],
 });
