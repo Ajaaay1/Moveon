@@ -123,12 +123,12 @@ export default function BookingBottomSheet(p) {
     <View
       style={[
         styles.sheet,
-        { maxHeight: p.sheetExpanded ? "89%" : 112 },
+        { maxHeight: p.bookingStep === "locations" ? (p.sheetExpanded ? "89%" : "52%") : (p.sheetExpanded ? "89%" : 112) },
       ]}
     >
       <View {...pan.panHandlers} style={styles.dragArea}>
         <View style={styles.handle} />
-        {!p.sheetExpanded ? (
+        {p.bookingStep === "service" && !p.sheetExpanded ? (
           <TouchableOpacity
             style={styles.collapsedRow}
             onPress={() => p.onToggleExpanded(true)}
@@ -170,7 +170,7 @@ export default function BookingBottomSheet(p) {
         )}
       </View>
 
-      {!p.sheetExpanded ? null : (
+      {p.bookingStep === "locations" || p.sheetExpanded ? (
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
