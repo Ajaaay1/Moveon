@@ -334,7 +334,7 @@ export default function BookingBottomSheet(p) {
                   <Text style={styles.addOnsTitle}>Choose More Add-Ons</Text>
                   <Text style={styles.addOnsSubTitle}>Optional extras</Text>
                 </View>
-                <Text style={styles.comingSoonText}>Coming soon</Text>
+                <Text style={styles.comingSoonText}>Tap to add</Text>
               </View>
               <TouchableOpacity
                 style={[styles.addOnCard, p.insurancePlus && styles.addOnCardSelected]}
@@ -346,7 +346,7 @@ export default function BookingBottomSheet(p) {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.addOnTitle}>Insurance Plus</Text>
-                  <Text style={styles.addOnSubtitle}>Attach an insurance request to this booking</Text>
+                  <Text style={styles.addOnSubtitle}>Request recorded with the ride; coverage provider not yet connected</Text>
                 </View>
                 <Ionicons
                   name={p.insurancePlus ? "checkbox" : "square-outline"}
@@ -715,11 +715,12 @@ const styles = StyleSheet.create({
   addOnsTitle: { color: TEXT, fontSize: 13, fontWeight: "900" },
   addOnsSubTitle: { color: MUTED, fontSize: 9, marginTop: 2 },
   comingSoonText: { color: "#8B99A6", fontSize: 9, fontWeight: "800" },
-  addOnCard: { minHeight: 62, borderRadius: 15, borderWidth: 1, borderColor: BORDER, backgroundColor: "#F8FAFC", flexDirection: "row", alignItems: "center", paddingHorizontal: 11, gap: 10, opacity: 0.85 },
+  addOnCard: { minHeight: 62, borderRadius: 15, borderWidth: 1, borderColor: BORDER, backgroundColor: "#F8FAFC", flexDirection: "row", alignItems: "center", paddingHorizontal: 11, gap: 10 },
+  addOnCardSelected: { borderColor: "#7CC7EB", backgroundColor: "#EFF9FE" },
   addOnIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
   addOnTitle: { color: TEXT, fontSize: 12, fontWeight: "900" },
   addOnSubtitle: { color: MUTED, fontSize: 9, marginTop: 3 },
-  raincoatCard: { minHeight: 60, borderRadius: 15, borderWidth: 1, borderColor: BORDER, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", paddingHorizontal: 10, gap: 9, marginTop: 8, opacity: 0.82 },
+  raincoatCard: { minHeight: 60, borderRadius: 15, borderWidth: 1, borderColor: BORDER, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", paddingHorizontal: 10, gap: 9, marginTop: 8 },
   raincoatIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
   raincoatPrice: { color: TEXT, fontSize: 11, fontWeight: "900" },
   rainTipCard: { backgroundColor: "#F7FAFC", borderRadius: 16, padding: 12, marginTop: 13 },
@@ -728,8 +729,11 @@ const styles = StyleSheet.create({
   rainTipTitle: { color: TEXT, fontSize: 13, fontWeight: "900" },
   rainTipSubtitle: { color: MUTED, fontSize: 10, marginTop: 3 },
   tipOptions: { flexDirection: "row", gap: 7, marginTop: 12 },
-  tipOptionDisabled: { flex: 1, minHeight: 35, borderRadius: 10, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: BORDER, alignItems: "center", justifyContent: "center" },
-  tipOptionText: { color: "#98A3AE", fontSize: 11, fontWeight: "800" },
+  tipOption: { flex: 1, minHeight: 35, borderRadius: 10, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: BORDER, alignItems: "center", justifyContent: "center" },
+  tipOptionSelected: { backgroundColor: BLUE, borderColor: BLUE },
+  tipOptionText: { color: TEXT, fontSize: 11, fontWeight: "800" },
+  tipOptionTextSelected: { color: "#FFFFFF" },
+  clearTipText: { color: BLUE, fontSize: 10, fontWeight: "900" },
   fareSummary: { marginTop: 15, paddingTop: 14, paddingBottom: 10, borderTopWidth: 1, borderTopColor: BORDER },
   fareServiceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   fareServiceName: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -738,7 +742,35 @@ const styles = StyleSheet.create({
   fareMetaRow: { marginTop: 4, flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: 5 },
   fareMetaText: { color: MUTED, fontSize: 9 },
   fareRate: { color: MUTED, fontSize: 9 },
+  fareLine: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 },
+  fareLineLabel: { color: MUTED, fontSize: 10 },
+  fareLineValue: { color: TEXT, fontSize: 10, fontWeight: "800" },
+  fareDiscount: { color: "#16804A", fontSize: 10, fontWeight: "800" },
+  appliedPromoLabel: { color: "#16804A", fontSize: 10, fontWeight: "800", marginTop: 7 },
   routeError: { color: "#C83D3D", fontSize: 10, marginTop: 7 },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.45)", justifyContent: "flex-end" },
+  modalCard: { backgroundColor: "#FFFFFF", borderTopLeftRadius: 25, borderTopRightRadius: 25, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28, maxHeight: "80%" },
+  modalHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  modalTitle: { color: TEXT, fontSize: 19, fontWeight: "900" },
+  modalClose: { width: 35, height: 35, borderRadius: 18, backgroundColor: "#F1F5F9", alignItems: "center", justifyContent: "center" },
+  modalBody: { gap: 12 },
+  modalDescription: { color: MUTED, fontSize: 12, lineHeight: 18 },
+  paymentChoiceSelected: { minHeight: 66, borderRadius: 15, borderWidth: 1.5, borderColor: "#7CC7EB", backgroundColor: "#EFF9FE", flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 11 },
+  paymentChoiceDisabled: { minHeight: 66, borderRadius: 15, borderWidth: 1, borderColor: BORDER, backgroundColor: "#F8FAFC", flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 11 },
+  modalOptionTitle: { color: TEXT, fontSize: 13, fontWeight: "900" },
+  modalOptionTitleDisabled: { color: "#84909C", fontSize: 13, fontWeight: "900" },
+  modalOptionSubtitle: { color: MUTED, fontSize: 10, marginTop: 3 },
+  modalInput: { minHeight: 48, borderRadius: 13, borderWidth: 1, borderColor: BORDER, paddingHorizontal: 13, color: TEXT, fontSize: 14, backgroundColor: "#FFFFFF" },
+  notesInput: { minHeight: 112, paddingTop: 12 },
+  notesCount: { color: MUTED, fontSize: 10, textAlign: "right", marginTop: -7 },
+  promoStatus: { fontSize: 11, lineHeight: 16 },
+  promoStatusSuccess: { color: "#16804A" },
+  promoStatusError: { color: "#C83D3D" },
+  modalButtonRow: { flexDirection: "row", gap: 9, justifyContent: "flex-end" },
+  modalPrimaryButton: { minHeight: 46, borderRadius: 13, backgroundColor: BLUE, alignItems: "center", justifyContent: "center", paddingHorizontal: 18, flex: 1 },
+  modalPrimaryText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900" },
+  modalSecondaryButton: { minHeight: 46, borderRadius: 13, borderWidth: 1, borderColor: BORDER, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
+  modalSecondaryText: { color: TEXT, fontSize: 13, fontWeight: "800" },
   bookButton: { minHeight: 54, borderRadius: 15, backgroundColor: BLUE, alignItems: "center", justifyContent: "center", marginTop: 10, elevation: 2 },
   bookButtonText: { color: "#FFFFFF", fontSize: 17, fontWeight: "900" },
   bookButtonDisabled: { opacity: 0.42 },
