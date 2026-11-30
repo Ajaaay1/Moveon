@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthContext } from "./AuthContext";
+import { supabase } from "../lib/supabase";
 
 const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
 
@@ -57,6 +58,50 @@ export default function DriverHomeScreen() {
   const [mapReady, setMapReady] = useState(false);
   const [region, setRegion] = useState(DEFAULT_REGION);
   const [routeCoordinates, setRouteCoordinates] = useState([]);
+  const lastDriverLocationWriteRef = useRef(0);
+
+  useEffect(() => {
+    const activeStatuses = [
+      "Proceed to Pick Up",
+      "Arrived at Pick Up",
+      "Passenger Picked Up",
+    ];
+    if (
+      !activeBooking?.id ||
+      !activeStatuses.includes(activeBooking.status) ||
+      !currentUser?.id ||
+      !Number.isFinite(Number(region.latitude)) ||
+      !Number.isFinite(Number(region.longitude))
+    ) {
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastDriverLocationWriteRef.current < 8000) return;
+    lastDriverLocationWriteRef.current = now;
+
+    supabase
+      .from("bookings")
+      .update({
+        driver_latitude: Number(region.latitude),
+        driver_longitude: Number(region.longitude),
+        driver_location_updated_at: new Date().toISOString(),
+      })
+      .eq("id", activeBooking.id)
+      .eq("driver_id", currentUser.id)
+      .in("status", ["accepted", "arrived", "in_progress"])
+      .then(({ error }) => {
+        if (error) {
+          console.warn("Driver location could not be shared:", error.message);
+        }
+      });
+  }, [
+    activeBooking?.id,
+    activeBooking?.status,
+    currentUser?.id,
+    region.latitude,
+    region.longitude,
+  ]);
 
   const updateDriverRegion = (nextRegion) => {
     latestRegionRef.current = nextRegion;
