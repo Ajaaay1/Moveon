@@ -122,7 +122,21 @@ export default function BookingBottomSheet(p) {
     >
       <View {...pan.panHandlers} style={styles.dragArea}>
         <View style={styles.handle} />
-        {p.bookingStep === "service" ? (
+        {!p.sheetExpanded ? (
+          <TouchableOpacity
+            style={styles.collapsedRow}
+            onPress={() => p.onToggleExpanded(true)}
+            activeOpacity={0.85}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.collapsedTitle}>Choose a ride</Text>
+              <Text style={styles.collapsedSubtitle}>Select service and set your trip</Text>
+            </View>
+            <View style={styles.collapsedArrow}>
+              <Ionicons name="chevron-up" size={21} color={BLUE} />
+            </View>
+          </TouchableOpacity>
+        ) : p.bookingStep === "service" ? (
           <View style={styles.serviceHeading}>
             <Text style={styles.serviceHeadingTitle}>Hi! Anong trip natin?</Text>
             <TouchableOpacity
@@ -150,21 +164,7 @@ export default function BookingBottomSheet(p) {
         )}
       </View>
 
-      {!p.sheetExpanded ? (
-        <TouchableOpacity
-          style={styles.collapsedRow}
-          onPress={() => p.onToggleExpanded(true)}
-          activeOpacity={0.85}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={styles.collapsedTitle}>Choose a ride</Text>
-            <Text style={styles.collapsedSubtitle}>Select service and set your trip</Text>
-          </View>
-          <View style={styles.collapsedArrow}>
-            <Ionicons name="chevron-up" size={21} color={BLUE} />
-          </View>
-        </TouchableOpacity>
-      ) : (
+      {!p.sheetExpanded ? null : (
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
@@ -221,7 +221,9 @@ export default function BookingBottomSheet(p) {
                   <View style={styles.locationMarkerColumn}>
                     <View style={styles.pickupMarker} />
                     <View style={styles.locationDottedLine}>
-                      <View /><View /><View />
+                      <View style={styles.locationDottedLineDot} />
+                      <View style={styles.locationDottedLineDot} />
+                      <View style={styles.locationDottedLineDot} />
                     </View>
                   </View>
                   <View style={styles.locationCopy}>
@@ -466,7 +468,6 @@ const styles = StyleSheet.create({
   locationRow: { flexDirection: "row", alignItems: "flex-start", minHeight: 92 },
   locationMarkerColumn: { width: 22, alignItems: "center", paddingTop: 5 },
   pickupMarker: { width: 16, height: 16, borderRadius: 9, borderWidth: 4, borderColor: BLUE, backgroundColor: "#FFFFFF" },
-  locationDottedLine: { height: 31, justifyContent: "space-between", alignItems: "center", paddingVertical: 3 },
   locationDottedLine: { height: 29, alignItems: "center", justifyContent: "space-between", paddingVertical: 2 },
   locationDottedLineDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: "#AAB5C0" },
   locationCopy: { flex: 1, minWidth: 0, paddingRight: 4 },
