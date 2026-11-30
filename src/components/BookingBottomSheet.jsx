@@ -196,7 +196,7 @@ export default function BookingBottomSheet(p) {
       ]}
     >
       <View {...sheetPanResponder.panHandlers} style={styles.dragArea}>
-        <View style={styles.handle} />
+        <View style={[styles.handle, dark && styles.darkHandle]} />
         {p.bookingStep === "service" ? (
           <View style={styles.serviceHeading}>
             <Text style={[styles.serviceHeadingTitle, dark && styles.darkText]}>Hi! Anong trip natin?</Text>
@@ -310,7 +310,7 @@ export default function BookingBottomSheet(p) {
                 </View>
 
                 <TouchableOpacity
-                  style={styles.swapButton}
+                  style={[styles.swapButton, dark && styles.darkSwapButton]}
                   onPress={p.onSwapLocations}
                   disabled={!p.hasPickup || !p.hasDestination}
                   activeOpacity={0.8}
@@ -394,7 +394,12 @@ export default function BookingBottomSheet(p) {
                 <Text style={styles.comingSoonText}>Tap to add</Text>
               </View>
               <TouchableOpacity
-                style={[styles.addOnCard, dark && styles.darkCard, p.insurancePlus && styles.addOnCardSelected]}
+                style={[
+                  styles.addOnCard,
+                  dark && styles.darkCard,
+                  p.insurancePlus && styles.addOnCardSelected,
+                  dark && p.insurancePlus && styles.darkAddOnCardSelected,
+                ]}
                 onPress={p.onToggleInsurancePlus}
                 activeOpacity={0.8}
               >
@@ -412,7 +417,12 @@ export default function BookingBottomSheet(p) {
                 />
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.raincoatCard, dark && styles.darkCard, p.raincoatRequested && styles.addOnCardSelected]}
+                style={[
+                  styles.raincoatCard,
+                  dark && styles.darkCard,
+                  p.raincoatRequested && styles.addOnCardSelected,
+                  dark && p.raincoatRequested && styles.darkAddOnCardSelected,
+                ]}
                 onPress={p.onToggleRaincoat}
                 activeOpacity={0.8}
                 disabled={p.selectedService !== "Motorcycle"}
@@ -712,10 +722,13 @@ const styles = StyleSheet.create({
   darkScroll: { backgroundColor: "#151C24" },
   darkCard: { backgroundColor: "#222D38", borderColor: "#3A4653" },
   darkServiceCard: { backgroundColor: "#293641", borderColor: "#3A4653", borderWidth: 1 },
+  darkAddOnCardSelected: { backgroundColor: "#2B3D49", borderColor: "#719FB7" },
   darkServiceIcon: { backgroundColor: "#354450" },
   darkIconSurface: { backgroundColor: "#354450", borderColor: "#45525F" },
   darkMapAction: { backgroundColor: "#2B3945" },
   darkMapActionSecondary: { backgroundColor: "#222D38", borderColor: "#45525F" },
+  darkSwapButton: { backgroundColor: "#2B3945", borderColor: "#45525F" },
+  darkHandle: { backgroundColor: "#687784" },
   darkTipOptionSelected: { backgroundColor: "#4A819B", borderColor: "#4A819B" },
   darkBookButton: { backgroundColor: "#4A819B" },
   darkInset: { backgroundColor: "#2A3540" },
