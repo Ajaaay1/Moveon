@@ -38,10 +38,10 @@ export default function RatingModal({ visible, isSubmitting, onSubmit, theme }) 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: "rgba(15,23,42,0.55)", justifyContent: "center", alignItems: "center", padding: 24 },
   card: { width: "100%", maxWidth: 340, backgroundColor: "#ffffff", borderRadius: 20, padding: 24, alignItems: "center", gap: 12 },
-  title: { color: "#0f172a", fontSize: 21, fontWeight: "bold" },
-  text: { color: "#64748b", fontSize: 13, textAlign: "center" },
+  title: { color: "#0f172a", fontSize: 19, fontWeight: "bold" },
+  text: { color: "#64748b", fontSize: 14, textAlign: "center" },
   stars: { flexDirection: "row", gap: 10, marginVertical: 8 },
   button: { width: "100%", backgroundColor: "#0284c7", paddingVertical: 16, borderRadius: 30, alignItems: "center" },
-  buttonText: { color: "#ffffff", fontSize: 16, fontWeight: "bold" },
+  buttonText: { color: "#ffffff", fontSize: 15, fontWeight: "bold" },
   disabled: { opacity: 0.45 },
 });
