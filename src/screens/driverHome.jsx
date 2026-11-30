@@ -370,7 +370,7 @@ export default function DriverHomeScreen() {
 }
 
 const createStyles = (isDark) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: isDark ? "#2a3540" : "#e2e8f0" },
+  container: { flex: 1, backgroundColor: isDark ? "#151c24" : "#e2e8f0" },
   map: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   pickupMapMarker: {
     width: 19,
