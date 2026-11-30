@@ -42,30 +42,9 @@ export default function DestinationSearch({
   };
 
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.surface, borderColor: theme.border },
-      ]}
-    >
-      <View style={styles.headerRow}>
-        <View style={[styles.headerIcon, { backgroundColor: theme.accentSoft }]}>
-          <Ionicons name="search" size={15} color={theme.accent} />
-        </View>
-        <Text style={[styles.headerLabel, { color: theme.muted }]}>
-          SEARCH ON MAP
-        </Text>
-        <View style={{ flex: 1 }} />
-        <TouchableOpacity
-          onPress={cancelSearch}
-          activeOpacity={0.75}
-          style={styles.closeButton}
-        >
-          <Ionicons name="close" size={18} color={theme.muted} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={[styles.searchRow, { borderColor: theme.border }]}>
+    <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <View style={styles.searchRow}>
+        <Ionicons name="search" size={17} color={theme.muted} style={styles.searchIcon} />
         <TextInput
           ref={inputRef}
           value={value}
@@ -78,6 +57,9 @@ export default function DestinationSearch({
           style={[styles.input, { color: theme.text || "#0F172A" }]}
           editable={!disabled && !loading}
         />
+        <TouchableOpacity onPress={cancelSearch} activeOpacity={0.75} style={styles.closeButton}>
+          <Ionicons name="close" size={18} color={theme.muted} />
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={submitSearch}
           disabled={disabled || loading || !String(value || "").trim()}
@@ -88,11 +70,7 @@ export default function DestinationSearch({
             (disabled || loading || !String(value || "").trim()) && styles.searchButtonDisabled,
           ]}
         >
-          {loading ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-          )}
+          {loading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />}
         </TouchableOpacity>
       </View>
     </View>
@@ -102,45 +80,24 @@ export default function DestinationSearch({
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-    top: 52,
-    left: 16,
-    right: 16,
+    top: 12,
+    left: 12,
+    right: 12,
     zIndex: 12,
-    elevation: 12,
-    padding: 11,
-    borderRadius: 19,
+    elevation: 7,
+    paddingHorizontal: 7,
+    paddingVertical: 5,
+    borderRadius: 15,
     borderWidth: 1,
     shadowColor: "#000000",
-    shadowOpacity: 0.13,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.09,
+    shadowRadius: 7,
+    shadowOffset: { width: 0, height: 2 },
   },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
-  headerIcon: {
-    width: 25,
-    height: 25,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 0.9 },
-  closeButton: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
-  searchRow: {
-    minHeight: 43,
-    borderWidth: 1,
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingLeft: 10,
-    paddingRight: 4,
-  },
-  input: { flex: 1, minWidth: 0, minHeight: 42, fontSize: 14, paddingVertical: 0 },
-  searchButton: {
-    width: 35,
-    height: 35,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  searchRow: { minHeight: 40, flexDirection: "row", alignItems: "center" },
+  searchIcon: { marginLeft: 5, marginRight: 8 },
+  input: { flex: 1, minWidth: 0, minHeight: 40, fontSize: 14, paddingVertical: 0 },
+  closeButton: { width: 29, height: 34, alignItems: "center", justifyContent: "center" },
+  searchButton: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", marginLeft: 3 },
   searchButtonDisabled: { opacity: 0.45 },
 });
