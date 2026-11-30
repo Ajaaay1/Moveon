@@ -151,7 +151,7 @@ export default function HomeScreen() {
               setSelectedService(service);
               if (service === "Car") ride.setRaincoatRequested(false);
               setBookingStep("locations");
-              setSheetExpanded(true);
+              setSheetExpanded(false);
             }}
             onBackToServices={() => {
               setBookingStep("service");
