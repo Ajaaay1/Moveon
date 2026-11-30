@@ -15,7 +15,6 @@ export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const mapRef = useRef(null);
-  const [sheetExpanded, setSheetExpanded] = useState(false);
   const [bookingStep, setBookingStep] = useState("service");
   const [selectedService, setSelectedService] = useState("Motorcycle");
   const [recentTrips, setRecentTrips] = useState([]);
@@ -61,10 +60,9 @@ export default function HomeScreen() {
 
   const ride = usePassengerBooking({
     mapRef, params, currentUser, activeBooking, createBooking, clearBooking,
-    submitRiderRating, selectedService, setSheetExpanded, setBookingStep,
+    submitRiderRating, selectedService, setBookingStep,
   });
 
-  const toggleSheet = useCallback((expanded) => setSheetExpanded(expanded), []);
 
   if (authLoading) return null;
   if (!currentUser) return <Redirect href="/login" />;
@@ -81,10 +79,6 @@ export default function HomeScreen() {
         onMapPress={ride.handleMapPress}
         theme={screenTheme}
       />
-
-      {!activeBooking && sheetExpanded && bookingStep === "service" && (
-        <View pointerEvents="none" style={styles.serviceBackdrop} />
-      )}
 
       {!activeBooking && !ride.selectionTarget && (
         <DestinationSearch
@@ -138,8 +132,6 @@ export default function HomeScreen() {
             routeError={ride.routeError}
             isSubmitting={ride.isSubmittingBooking}
             isGettingCurrentLocation={ride.isGettingCurrentLocation}
-            sheetExpanded={sheetExpanded}
-            onToggleExpanded={toggleSheet}
             bookingStep={bookingStep}
             selectedService={selectedService}
             recentTrips={recentTrips}
@@ -151,17 +143,14 @@ export default function HomeScreen() {
               setSelectedService(service);
               if (service === "Car") ride.setRaincoatRequested(false);
               setBookingStep("locations");
-              setSheetExpanded(false);
             }}
             onBackToServices={() => {
               setBookingStep("service");
-              setSheetExpanded(true);
             }}
             onSelectLocation={ride.handleSelectLocation}
             onSearchLocation={(target) => {
-              ride.setSearchTarget(target);
+              ride.handleSelectLocation(target);
               ride.setSearchQuery("");
-              setSheetExpanded(true);
               setSearchFocusRequest((value) => value + 1);
             }}
             onUseCurrentLocation={ride.handleUseCurrentLocation}
@@ -189,9 +178,4 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  serviceBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(15, 23, 42, 0.38)",
-    zIndex: 5,
-  },
 });
