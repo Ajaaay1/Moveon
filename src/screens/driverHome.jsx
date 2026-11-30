@@ -1,15 +1,12 @@
 import React, { useState, useEffect, useContext, useRef } from "react";
 import {
-  Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View,
+  Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
-import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
+import Mapbox, { MAPBOX_ACCESS_TOKEN } from "../lib/mapboxConfig";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { AuthContext } from "./AuthContext";
-
-const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
-const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 
 const DEFAULT_REGION = {
   latitude: 8.4542,
@@ -50,8 +47,10 @@ export default function DriverHomeScreen() {
     handleAcceptBooking(incomingBookings[0].id);
   }, [isOnline, autoAccept, activeBooking?.id, incomingBookings?.[0]?.id]);
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
-  const mapRef = useRef(null);
+  const mapCameraRef = useRef(null);
   const latestRegionRef = useRef(DEFAULT_REGION);
+  const didCenterOnFirstFix = useRef(false);
+  const [mapReady, setMapReady] = useState(false);
   const [region, setRegion] = useState(DEFAULT_REGION);
   const [routeCoordinates, setRouteCoordinates] = useState([]);
 
@@ -69,14 +68,15 @@ export default function DriverHomeScreen() {
       return;
     }
 
-    mapRef.current?.animateToRegion(
-      {
-        ...latestRegionRef.current,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      },
-      450
-    );
+    mapCameraRef.current?.setCamera({
+      centerCoordinate: [
+        latestRegionRef.current.longitude,
+        latestRegionRef.current.latitude,
+      ],
+      zoomLevel: 15,
+      animationDuration: 450,
+      animationMode: "easeTo",
+    });
   };
 
   useEffect(() => {
@@ -106,7 +106,15 @@ export default function DriverHomeScreen() {
           };
           setHasLocationPermission(true);
           updateDriverRegion(nextRegion);
-          mapRef.current?.animateToRegion(nextRegion, 550);
+          if (mapReady && !didCenterOnFirstFix.current) {
+            mapCameraRef.current?.setCamera({
+              centerCoordinate: [nextRegion.longitude, nextRegion.latitude],
+              zoomLevel: 15,
+              animationDuration: 550,
+              animationMode: "easeTo",
+            });
+            didCenterOnFirstFix.current = true;
+          }
         }
 
         const subscription = await Location.watchPositionAsync(
@@ -227,47 +235,95 @@ export default function DriverHomeScreen() {
 
   return (
     <View style={styles.container}>
-      <MapView
-        ref={mapRef}
-        provider={Platform.OS === "android" ? PROVIDER_GOOGLE : undefined}
+      <Mapbox.MapView
         style={styles.map}
-        initialRegion={DEFAULT_REGION}
-        mapType="standard"
-        loadingEnabled
-        loadingBackgroundColor={isDark ? "#1e293b" : "#e2e8f0"}
-        loadingIndicatorColor="#0284c7"
-        onMapReady={() => {
-          mapRef.current?.animateToRegion(latestRegionRef.current, 450);
+        styleURL="mapbox://styles/mapbox/streets-v12"
+        compassEnabled
+        scaleBarEnabled={false}
+        logoEnabled
+        attributionEnabled
+        onDidFinishLoadingMap={() => {
+          setMapReady(true);
+          mapCameraRef.current?.setCamera({
+            centerCoordinate: [
+              latestRegionRef.current.longitude,
+              latestRegionRef.current.latitude,
+            ],
+            zoomLevel: hasLocationPermission ? 15 : 12,
+            animationDuration: 450,
+            animationMode: "easeTo",
+          });
         }}
-        showsUserLocation={hasLocationPermission}
-        showsMyLocationButton={false}
-        toolbarEnabled
       >
-        {/* Dynamic Passenger Pickup Marker */}
-        {activeBooking && activeBooking.pickupCoords && (
-          <Marker coordinate={activeBooking.pickupCoords} title={`Pickup: ${activeBooking.passenger}`} pinColor="#0284c7" />
+        <Mapbox.Camera
+          ref={mapCameraRef}
+          defaultSettings={{
+            centerCoordinate: [DEFAULT_REGION.longitude, DEFAULT_REGION.latitude],
+            zoomLevel: 12,
+          }}
+        />
+
+        <Mapbox.UserLocation visible={hasLocationPermission} animated />
+
+        {activeBooking?.pickupCoords && (
+          <Mapbox.PointAnnotation
+            id="driver-passenger-pickup"
+            coordinate={[
+              activeBooking.pickupCoords.longitude,
+              activeBooking.pickupCoords.latitude,
+            ]}
+            title={`Pickup: ${activeBooking.passenger}`}
+          >
+            <View style={styles.pickupMapMarker} />
+          </Mapbox.PointAnnotation>
         )}
 
-        {/* Dynamic Passenger Destination Marker */}
-        {activeBooking && activeBooking.status === "Passenger Picked Up" && activeBooking.destinationCoords && (
-          <Marker coordinate={activeBooking.destinationCoords} title="Passenger Destination" pinColor="#ef4444" />
+        {activeBooking?.status === "Passenger Picked Up" && activeBooking.destinationCoords && (
+          <Mapbox.PointAnnotation
+            id="driver-passenger-destination"
+            coordinate={[
+              activeBooking.destinationCoords.longitude,
+              activeBooking.destinationCoords.latitude,
+            ]}
+            title="Passenger Destination"
+          >
+            <View style={styles.destinationMapMarker} />
+          </Mapbox.PointAnnotation>
         )}
 
-        {/* Mapbox Road-Snapping Route for Driver */}
-        {routeCoordinates.length > 0 && activeBooking && (
-          <Polyline
-            coordinates={routeCoordinates}
-            strokeWidth={4}
-            strokeColor="#10b981"
-          />
+        {routeCoordinates.length > 1 && activeBooking && (
+          <Mapbox.ShapeSource
+            id="driver-active-route-source"
+            shape={{
+              type: "Feature",
+              properties: {},
+              geometry: {
+                type: "LineString",
+                coordinates: routeCoordinates.map((point) => [
+                  point.longitude,
+                  point.latitude,
+                ]),
+              },
+            }}
+          >
+            <Mapbox.LineLayer
+              id="driver-active-route-line"
+              style={{
+                lineColor: "#10b981",
+                lineWidth: 4,
+                lineCap: "round",
+                lineJoin: "round",
+              }}
+            />
+          </Mapbox.ShapeSource>
         )}
-      </MapView>
+      </Mapbox.MapView>
 
-      {!GOOGLE_MAPS_API_KEY && (
+      {!MAPBOX_ACCESS_TOKEN && (
         <View style={styles.mapSetupNotice}>
           <Ionicons name="map-outline" size={17} color="#FFFFFF" />
           <Text style={styles.mapSetupNoticeText}>
-            Google Maps key required. Add EXPO_PUBLIC_GOOGLE_MAPS_API_KEY to .env, then rebuild the Android app.
+            Add EXPO_PUBLIC_MAPBOX_TOKEN to your .env file to load the Mapbox map.
           </Text>
         </View>
       )}
@@ -378,6 +434,22 @@ export default function DriverHomeScreen() {
 const createStyles = (isDark) => StyleSheet.create({
   container: { flex: 1, backgroundColor: isDark ? "#1e293b" : "#e2e8f0" },
   map: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  pickupMapMarker: {
+    width: 19,
+    height: 19,
+    borderRadius: 10,
+    borderWidth: 4,
+    borderColor: "#0284c7",
+    backgroundColor: "#ffffff",
+  },
+  destinationMapMarker: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: "#ffffff",
+    backgroundColor: "#ef4444",
+  },
   mapSetupNotice: {
     position: "absolute",
     top: 14,
