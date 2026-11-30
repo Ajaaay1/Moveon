@@ -108,10 +108,10 @@ export default function HomeScreen() {
 
     const fetchMapboxRoute = async (start, end) => {
       if (!MAPBOX_ACCESS_TOKEN) {
-        setRouteError("");
-        setRouteNotice("Mapbox is unavailable. Fare uses an approximate road-distance estimate.");
-        setDistance(getEstimatedRoadDistanceKm(start, end));
-        setRouteCoordinates([start, end]);
+        setRouteError("Mapbox is not configured. Add EXPO_PUBLIC_MAPBOX_TOKEN before requesting a ride.");
+        setRouteNotice("");
+        setDistance(0);
+        setRouteCoordinates([]);
         return;
       }
 
@@ -138,11 +138,10 @@ export default function HomeScreen() {
         }
       } catch (error) {
         if (active) {
-          const estimatedDistance = getEstimatedRoadDistanceKm(start, end);
-          setRouteCoordinates([start, end]);
-          setDistance(estimatedDistance);
-          setRouteError("");
-          setRouteNotice("Mapbox route unavailable. Showing an approximate fare based on estimated road distance.");
+          setRouteCoordinates([]);
+          setDistance(0);
+          setRouteError(error.message || "A road route could not be calculated. Please try another destination.");
+          setRouteNotice("");
         }
       } finally {
         if (active) setIsCalculatingRoute(false);
@@ -286,19 +285,23 @@ export default function HomeScreen() {
   const handleSubmitBooking = async () => {
     if (isSubmittingBooking) return;
     setIsSubmittingBooking(true);
-
-    const result = await createBooking({
-      passenger: currentUser?.full_name || "Passenger",
-      service: selectedService || "Motorcycle",
-      pickupCoords: currentLocation,
-      destinationCoords: destination,
-      destinationText,
-      pickup: pickupText || "Current Location",
-      distance: `${distance.toFixed(2)} km`,
-      fare: `₱${estimatedFare.toFixed(2)}`,
-    });
-
-    setIsSubmittingBooking(false);
+    let result;
+    try {
+      result = await createBooking({
+        passenger: currentUser?.full_name || "Passenger",
+        service: selectedService || "Motorcycle",
+        pickupCoords: currentLocation,
+        destinationCoords: destination,
+        destinationText,
+        pickup: pickupText || "Current Location",
+        distance: `${distance.toFixed(2)} km`,
+        fare: `₱${estimatedFare.toFixed(2)}`,
+      });
+    } catch (error) {
+      result = { success: false, message: error.message || "Unexpected booking error." };
+    } finally {
+      setIsSubmittingBooking(false);
+    }
     if (!result?.success) {
       Alert.alert("Booking Failed", result?.message || "Your ride request could not be sent. Please try again.");
       return;
@@ -383,8 +386,8 @@ export default function HomeScreen() {
       <MapView
         ref={mapRef}
         style={styles.map}
-        showsUserLocation={true}
-        showsMyLocationButton={true}
+        showsUserLocation={!!currentLocation}
+        showsMyLocationButton={!!currentLocation}
         initialRegion={initialRegion || { latitude: 8.4542, longitude: 124.6319, latitudeDelta: 0.04, longitudeDelta: 0.04 }}
         onPress={handleMapPress}
       >
