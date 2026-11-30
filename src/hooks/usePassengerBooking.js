@@ -1,0 +1,453 @@
+import { useEffect, useState } from "react";
+import { Alert, BackHandler } from "react-native";
+import * as Location from "expo-location";
+
+const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
+
+const formatAddress = (place) => {
+  if (!place) return "";
+  return [place.name, place.street, place.district, place.city, place.region]
+    .filter((part, index, parts) => part && parts.indexOf(part) === index)
+    .join(", ");
+};
+
+const getAddressLabel = async (coords, fallback) => {
+  try {
+    const [place] = await Location.reverseGeocodeAsync(coords);
+    return formatAddress(place) || fallback;
+  } catch (error) {
+    console.warn("Reverse geocoding failed:", error.message);
+    return fallback;
+  }
+};
+
+export default function usePassengerBooking({
+  mapRef,
+  params,
+  currentUser,
+  activeBooking,
+  createBooking,
+  clearBooking,
+  submitRiderRating,
+}) {
+  const [initialRegion, setInitialRegion] = useState(null);
+  const [currentLocation, setCurrentLocation] = useState(null);
+  const [destination, setDestination] = useState(null);
+  const [pickupText, setPickupText] = useState("Getting current location...");
+  const [destinationText, setDestinationText] = useState("");
+  const [selectionTarget, setSelectionTarget] = useState(null);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchingDestination, setIsSearchingDestination] = useState(false);
+  const [routeCoordinates, setRouteCoordinates] = useState([]);
+  const [distance, setDistance] = useState(0);
+  const [routeError, setRouteError] = useState("");
+  const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
+  const [isSubmittingRating, setIsSubmittingRating] = useState(false);
+
+  const estimatedFare = distance > 0 ? 50 + distance * 25 : 0;
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadCurrentLocation = async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+
+        if (status !== "granted") {
+          if (mounted) {
+            setPickupText("Tap the map to set your pickup location");
+            Alert.alert(
+              "Location Permission",
+              "Allow location access or tap the map to pin your pickup location."
+            );
+          }
+          return;
+        }
+
+        const location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        const coords = {
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        };
+
+        if (!mounted) return;
+
+        setCurrentLocation(coords);
+        setInitialRegion({
+          ...coords,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        });
+
+        const address = await getAddressLabel(coords, "Current location");
+        if (mounted) setPickupText(address);
+      } catch (error) {
+        if (mounted) {
+          setPickupText("Tap the map to set your pickup location");
+          Alert.alert(
+            "Location Error",
+            error.message || "Moveon could not read your current location. Pin your pickup on the map."
+          );
+        }
+      }
+    };
+
+    loadCurrentLocation();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const fetchRoute = async () => {
+      if (!currentLocation || !destination) {
+        setRouteCoordinates([]);
+        setDistance(0);
+        setRouteError("");
+        setIsCalculatingRoute(false);
+        return;
+      }
+
+      if (!MAPBOX_ACCESS_TOKEN) {
+        setRouteCoordinates([]);
+        setDistance(0);
+        setRouteError("Mapbox is not configured. Add EXPO_PUBLIC_MAPBOX_TOKEN to calculate the ride fare.");
+        setIsCalculatingRoute(false);
+        return;
+      }
+
+      setIsCalculatingRoute(true);
+      setRouteError("");
+
+      try {
+        const url =
+          "https://api.mapbox.com/directions/v5/mapbox/driving/" +
+          currentLocation.longitude + "," + currentLocation.latitude + ";" +
+          destination.longitude + "," + destination.latitude +
+          "?geometries=geojson&access_token=" + MAPBOX_ACCESS_TOKEN;
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!response.ok || !data.routes || !data.routes.length) {
+          throw new Error(data.message || "A driving route could not be calculated.");
+        }
+
+        const route = data.routes[0];
+        if (!active) return;
+
+        setRouteCoordinates(
+          route.geometry.coordinates.map((coord) => ({
+            latitude: coord[1],
+            longitude: coord[0],
+          }))
+        );
+        setDistance(route.distance / 1000);
+      } catch (error) {
+        if (active) {
+          setRouteCoordinates([]);
+          setDistance(0);
+          setRouteError(error.message || "Route unavailable. Choose another location and try again.");
+        }
+      } finally {
+        if (active) setIsCalculatingRoute(false);
+      }
+    };
+
+    fetchRoute();
+
+    return () => {
+      active = false;
+    };
+  }, [currentLocation, destination]);
+
+  useEffect(() => {
+    if (!activeBooking) return;
+
+    if (activeBooking.pickupCoords) {
+      setCurrentLocation(activeBooking.pickupCoords);
+      setPickupText(activeBooking.pickup || "Pickup location");
+    }
+
+    if (activeBooking.destinationCoords) {
+      setDestination(activeBooking.destinationCoords);
+      setDestinationText(activeBooking.destination || "Destination");
+    }
+  }, [activeBooking?.id]);
+
+  useEffect(() => {
+    if (params.savedLat == null || params.savedLng == null) return;
+
+    const latitude = Number(params.savedLat);
+    const longitude = Number(params.savedLng);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+
+    const coords = { latitude, longitude };
+    setDestination(coords);
+    setDestinationText(String(params.savedName || "Saved destination"));
+    setSearchQuery(String(params.savedName || ""));
+    setSelectionTarget(null);
+
+    mapRef.current?.animateToRegion(
+      {
+        ...coords,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      },
+      500
+    );
+  }, [params.savedLat, params.savedLng, params.savedName, params.selectionId]);
+
+  useEffect(() => {
+    if (activeBooking?.status === "Drop Off / Complete" && !activeBooking.passengerRating) {
+      setIsRatingModalOpen(true);
+    } else {
+      setIsRatingModalOpen(false);
+    }
+  }, [activeBooking?.id, activeBooking?.status, activeBooking?.passengerRating]);
+
+  useEffect(() => {
+    const handleBackPress = () => {
+      if (selectionTarget) {
+        setSelectionTarget(null);
+        return true;
+      }
+
+      if (activeBooking) return true;
+
+      Alert.alert("Exit Moveon", "Are you sure you want to exit the app?", [
+        { text: "Stay", style: "cancel" },
+        { text: "Exit", style: "destructive", onPress: () => BackHandler.exitApp() },
+      ]);
+      return true;
+    };
+
+    const subscription = BackHandler.addEventListener("hardwareBackPress", handleBackPress);
+    return () => subscription.remove();
+  }, [selectionTarget, activeBooking?.id]);
+
+  const handleMapPress = async (event) => {
+    if (activeBooking) return;
+
+    const coords = event.nativeEvent.coordinate;
+    const target = selectionTarget || "destination";
+    const fallback =
+      coords.latitude.toFixed(5) + ", " + coords.longitude.toFixed(5);
+
+    if (target === "pickup") {
+      setCurrentLocation(coords);
+      setPickupText("Pinned pickup location");
+    } else {
+      setDestination(coords);
+      setDestinationText("Pinned destination");
+    }
+
+    setSelectionTarget(null);
+
+    const address = await getAddressLabel(coords, fallback);
+    if (target === "pickup") setPickupText(address);
+    else setDestinationText(address);
+  };
+
+  const handleSelectLocation = (target) => {
+    if (target !== "pickup" && target !== "destination") return;
+    setSelectionTarget(target);
+  };
+
+  const handleSearchDestination = async () => {
+    const query = searchQuery.trim();
+    if (!query || isSearchingDestination || activeBooking) return;
+
+    setIsSearchingDestination(true);
+
+    try {
+      const matches = await Location.geocodeAsync(query);
+      if (!matches || !matches.length) {
+        Alert.alert("Place Not Found", "Try a more complete address or a nearby landmark.");
+        return;
+      }
+
+      const coords = {
+        latitude: matches[0].latitude,
+        longitude: matches[0].longitude,
+      };
+
+      setDestination(coords);
+      setDestinationText(query);
+      setSelectionTarget(null);
+
+      mapRef.current?.animateToRegion(
+        {
+          ...coords,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        },
+        500
+      );
+    } catch (error) {
+      Alert.alert("Search Failed", "Moveon could not find that place. Check the spelling and try again.");
+    } finally {
+      setIsSearchingDestination(false);
+    }
+  };
+
+  const handleSwapLocations = () => {
+    if (!currentLocation || !destination) {
+      Alert.alert("Choose Both Locations", "Pin both pickup and destination before swapping them.");
+      return;
+    }
+
+    const oldPickup = currentLocation;
+    const oldPickupText = pickupText;
+
+    setCurrentLocation(destination);
+    setPickupText(destinationText);
+    setDestination(oldPickup);
+    setDestinationText(oldPickupText);
+    setSelectionTarget(null);
+  };
+
+  const handleSubmitBooking = async () => {
+    if (isSubmittingBooking) return;
+    setIsSubmittingBooking(true);
+
+    let result;
+    try {
+      result = await createBooking({
+        passenger: currentUser?.full_name || "Passenger",
+        service: "Motorcycle",
+        pickupCoords: currentLocation,
+        destinationCoords: destination,
+        destinationText,
+        pickup: pickupText || "Current location",
+        distance: distance.toFixed(2) + " km",
+        fare: "₱" + estimatedFare.toFixed(2),
+      });
+    } catch (error) {
+      result = {
+        success: false,
+        message: error.message || "Unexpected booking error.",
+      };
+    } finally {
+      setIsSubmittingBooking(false);
+    }
+
+    if (!result?.success) {
+      Alert.alert("Booking Failed", result?.message || "Your ride request could not be sent.");
+    }
+  };
+
+  const handleConfirmBooking = () => {
+    if (!currentLocation) {
+      Alert.alert("Pickup Required", "Pin your pickup location on the map before booking.");
+      return;
+    }
+
+    if (!destination) {
+      Alert.alert("Destination Required", "Search or tap the map to pin your destination.");
+      return;
+    }
+
+    if (isCalculatingRoute) {
+      Alert.alert("Calculating Route", "Please wait while Moveon calculates the route and fare.");
+      return;
+    }
+
+    if (routeError || distance <= 0) {
+      Alert.alert("Route Not Available", routeError || "A valid road route is required before booking.");
+      return;
+    }
+
+    Alert.alert(
+      "Confirm Motorcycle Ride",
+      "Pickup: " + pickupText +
+        "\nDestination: " + destinationText +
+        "\nDistance: " + distance.toFixed(2) + " km" +
+        "\nEstimated fare: ₱" + estimatedFare.toFixed(2),
+      [
+        { text: "Review Again", style: "cancel" },
+        { text: "Book Ride", onPress: handleSubmitBooking },
+      ]
+    );
+  };
+
+  const handleCancelBooking = async () => {
+    const result = await clearBooking();
+
+    if (!result?.success) {
+      Alert.alert("Unable to Cancel", result?.message || "Please try again.");
+      return;
+    }
+
+    setDestination(null);
+    setDestinationText("");
+    setDistance(0);
+    setRouteCoordinates([]);
+    setRouteError("");
+    setSelectionTarget(null);
+  };
+
+  const handleSubmitRating = async (rating) => {
+    if (!activeBooking?.id || rating < 1 || isSubmittingRating) {
+      return { success: false };
+    }
+
+    setIsSubmittingRating(true);
+
+    let result;
+    try {
+      result = await submitRiderRating(activeBooking.id, rating);
+    } catch (error) {
+      result = {
+        success: false,
+        message: error.message || "Unexpected rating error.",
+      };
+    } finally {
+      setIsSubmittingRating(false);
+    }
+
+    if (!result?.success) {
+      Alert.alert("Rating Failed", result?.message || "Your rating could not be saved.");
+      return { success: false, message: result?.message };
+    }
+
+    setIsRatingModalOpen(false);
+    return { success: true };
+  };
+
+  return {
+    initialRegion,
+    currentLocation,
+    destination,
+    pickupText,
+    destinationText,
+    selectionTarget,
+    searchQuery,
+    setSearchQuery,
+    isSearchingDestination,
+    routeCoordinates,
+    distance,
+    estimatedFare,
+    routeError,
+    isCalculatingRoute,
+    isSubmittingBooking,
+    isRatingModalOpen,
+    isSubmittingRating,
+    handleMapPress,
+    handleSelectLocation,
+    handleSearchDestination,
+    handleSwapLocations,
+    handleConfirmBooking,
+    handleCancelBooking,
+    handleSubmitRating,
+    handleCloseSelection: () => setSelectionTarget(null),
+  };
+}
