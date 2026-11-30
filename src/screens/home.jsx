@@ -53,11 +53,7 @@ export default function HomeScreen() {
     };
   }, [currentUser?.id, currentUser?.role]);
 
-  const screenTheme = useMemo(() => ({
-    ...theme,
-    accent: "#0284C7",
-    accentSoft: "#E0F2FE",
-  }), [theme]);
+  const screenTheme = useMemo(() => ({ ...theme }), [theme]);
 
   const ride = usePassengerBooking({
     mapRef, params, currentUser, activeBooking, createBooking, clearBooking,
