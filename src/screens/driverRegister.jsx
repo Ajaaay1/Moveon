@@ -17,6 +17,7 @@ import { Eye, EyeOff } from "lucide-react-native";
 import Logo from "../components/logo";
 import BackgroundWrap from "../components/backgroundWrap";
 import { AuthContext } from "../screens/AuthContext";
+import ServiceTypeSelector from "../components/ServiceTypeSelector";
 
 export default function DriverRegisterScreen() {
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function DriverRegisterScreen() {
   const [licenseImageUri, setLicenseImageUri] = useState(null);
   const [plateNumber, setPlateNumber] = useState("");
   const [vehicleType, setVehicleType] = useState("");
+  const [serviceType, setServiceType] = useState("Motorcycle");
 
   const chooseLicensePhoto = async () => {
     try {
@@ -117,6 +119,7 @@ export default function DriverRegisterScreen() {
       licenseImageUri,
       plateNumber: plateNumber.trim().toUpperCase(),
       vehicleType: vehicleType.trim(),
+      serviceType,
     });
 
     if (!result.success) {
@@ -235,6 +238,11 @@ export default function DriverRegisterScreen() {
               </View>
             )}
 
+            <ServiceTypeSelector
+              value={serviceType}
+              onChange={setServiceType}
+              theme={{ text: "#ffffff", muted: "#94a3b8", surface: "rgba(15, 23, 42, 0.35)", border: "#64748b", accent: "#7dd3fc", accentSoft: "rgba(2, 132, 199, 0.22)" }}
+            />
             <Text style={styles.label}>Vehicle Type / Model</Text>
             <TextInput
               style={styles.input}

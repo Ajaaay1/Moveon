@@ -1,11 +1,24 @@
-import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useContext } from "react";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Redirect, useRouter } from "expo-router";
+import { AuthContext } from "./AuthContext";
 import Logo from "../components/logo";
 import BackgroundWrap from "../components/backgroundWrap";
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { currentUser, authLoading, theme } = useContext(AuthContext);
+
+  if (authLoading) {
+    return (
+      <View style={[styles.loadingContainer, { backgroundColor: theme.background }]}>
+        <ActivityIndicator size="large" color={theme.accent} />
+      </View>
+    );
+  }
+
+  if (currentUser?.role === "driver") return <Redirect href="/(tabs)/driverHome" />;
+  if (currentUser?.role === "passenger") return <Redirect href="/(tabs)/passengerHome" />;
 
   return (
     <BackgroundWrap>
@@ -52,6 +65,7 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadingContainer: { flex: 1, alignItems: "center", justifyContent: "center" },
   container: {
     flex: 1,
     justifyContent: "space-between",

@@ -15,6 +15,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { AuthContext } from "./AuthContext";
+import ServiceTypeSelector from "../components/ServiceTypeSelector";
 
 export default function ProfileDetailsScreen() {
   const router = useRouter();
@@ -36,6 +37,7 @@ export default function ProfileDetailsScreen() {
   const [phone, setPhone] = useState("");
   const [licenseId, setLicenseId] = useState("");
   const [vehicleType, setVehicleType] = useState("");
+  const [serviceType, setServiceType] = useState("Motorcycle");
   const [plateNumber, setPlateNumber] = useState("");
   const [avatarUri, setAvatarUri] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -46,6 +48,7 @@ export default function ProfileDetailsScreen() {
     setPhone(currentUser?.phone || "");
     setLicenseId(currentUser?.driverProfile?.license_id || "");
     setVehicleType(currentUser?.driverProfile?.vehicle_type || "");
+    setServiceType(currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle");
     setPlateNumber(currentUser?.driverProfile?.plate_number || "");
   }, [currentUser]);
 
@@ -72,6 +75,7 @@ export default function ProfileDetailsScreen() {
     setPhone(currentUser?.phone || "");
     setLicenseId(currentUser?.driverProfile?.license_id || "");
     setVehicleType(currentUser?.driverProfile?.vehicle_type || "");
+    setServiceType(currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle");
     setPlateNumber(currentUser?.driverProfile?.plate_number || "");
     setPage("menu");
   };
@@ -93,6 +97,7 @@ export default function ProfileDetailsScreen() {
       phone,
       license_id: licenseId,
       vehicle_type: vehicleType,
+      service_type: serviceType,
       plate_number: plateNumber,
       avatarUri,
     });
@@ -220,6 +225,7 @@ export default function ProfileDetailsScreen() {
               <>
                 <Text style={styles.label}>Driver's License ID</Text>
                 <TextInput style={styles.input} value={licenseId} onChangeText={setLicenseId} placeholder="License ID" placeholderTextColor={theme.muted} autoCapitalize="characters" />
+                <ServiceTypeSelector value={serviceType} onChange={setServiceType} theme={theme} />
                 <Text style={styles.label}>Vehicle Type / Model</Text>
                 <TextInput style={styles.input} value={vehicleType} onChangeText={setVehicleType} placeholder="e.g. Yamaha NMAX" placeholderTextColor={theme.muted} />
                 <Text style={styles.label}>Vehicle Plate Number</Text>

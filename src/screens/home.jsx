@@ -17,7 +17,7 @@ export default function HomeScreen() {
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [bookingStep, setBookingStep] = useState("service");
   const [selectedService, setSelectedService] = useState("Motorcycle");
-  const { currentUser, activeBooking, createBooking, clearBooking, submitRiderRating, theme } = useContext(AuthContext);
+  const { currentUser, authLoading, activeBooking, createBooking, clearBooking, submitRiderRating, theme } = useContext(AuthContext);
 
   const screenTheme = useMemo(() => ({
     ...theme,
@@ -32,6 +32,8 @@ export default function HomeScreen() {
 
   const toggleSheet = useCallback((expanded) => setSheetExpanded(expanded), []);
 
+  if (authLoading) return null;
+  if (!currentUser) return <Redirect href="/login" />;
   if (currentUser?.role === "driver") return <Redirect href="/(tabs)/driverHome" />;
 
   return (

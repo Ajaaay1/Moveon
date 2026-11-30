@@ -266,6 +266,7 @@ export const AuthProvider = ({ children }) => {
               .from("bookings")
               .select("*")
               .eq("status", "searching")
+              .eq("service", currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle")
               .order("created_at", { ascending: false })
               .limit(10)
           : { data: [], error: null };
@@ -322,7 +323,7 @@ export const AuthProvider = ({ children }) => {
       clearInterval(bookingRefreshInterval);
       supabase.removeChannel(channel);
     };
-  }, [session?.user?.id, currentUser?.role, currentUser?.driverProfile?.is_online]);
+  }, [session?.user?.id, currentUser?.role, currentUser?.driverProfile?.is_online, currentUser?.driverProfile?.service_type]);
 
   const registerUser = async (newUser) => {
     const fullName = newUser.fullName ||
@@ -389,6 +390,7 @@ export const AuthProvider = ({ children }) => {
           license_image_path: licenseImagePath,
           plate_number: newUser.plateNumber.trim().toUpperCase(),
           vehicle_type: newUser.vehicleType.trim(),
+          service_type: newUser.serviceType === "Car" ? "Car" : "Motorcycle",
         });
 
       if (driverError) {
@@ -457,6 +459,7 @@ export const AuthProvider = ({ children }) => {
         license_id: changes.license_id?.trim() || null,
         vehicle_type: changes.vehicle_type?.trim() || "",
         plate_number: changes.plate_number?.trim().toUpperCase() || "",
+        service_type: changes.service_type === "Car" ? "Car" : "Motorcycle",
       };
 
       if (
@@ -465,6 +468,11 @@ export const AuthProvider = ({ children }) => {
         !driverChanges.plate_number
       ) {
         return { success: false, message: "Provide a license ID or license photo, vehicle type, and plate number." };
+      }
+
+      if (driverChanges.service_type !== (currentUser?.driverProfile?.service_type || "Motorcycle")) {
+        driverChanges.is_online = false;
+        driverChanges.auto_accept = false;
       }
 
       const { error: driverError } = await supabase
@@ -591,7 +599,7 @@ export const AuthProvider = ({ children }) => {
       .insert({
         passenger_id: session.user.id,
         passenger_name: booking.passenger || currentUser?.full_name || "Passenger",
-        service: booking.service || "Motorcycle",
+        service: booking.service === "Car" ? "Car" : "Motorcycle",
         pickup: booking.pickup || "Current Location",
         destination: booking.destinationText || booking.destination || "Selected Destination",
         pickup_coords: booking.pickupCoords || null,
@@ -616,6 +624,7 @@ export const AuthProvider = ({ children }) => {
     if (currentUser?.driverProfile?.is_online !== true) {
       return { success: false, message: "Go online before accepting a ride." };
     }
+    const serviceType = currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle";
 
     const { data, error } = await supabase
       .from("bookings")
@@ -629,12 +638,13 @@ export const AuthProvider = ({ children }) => {
         updated_at: new Date().toISOString(),
       })
       .eq("id", bookingId)
+      .eq("service", serviceType)
       .eq("status", "searching")
       .select("*")
       .maybeSingle();
 
     if (error) return { success: false, message: error.message };
-    if (!data) return { success: false, message: "This booking was already accepted by another driver." };
+    if (!data) return { success: false, message: "This booking is not available for your vehicle type or was already accepted." };
     setActiveBooking(mapBooking(data));
     setIncomingBookings((items) => items.filter((item) => item.id !== bookingId));
     return { success: true, booking: mapBooking(data) };

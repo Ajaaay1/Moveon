@@ -8,12 +8,14 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import BackgroundWrap from "../components/backgroundWrap";
 import { AuthContext } from "./AuthContext";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  const loginRoute = params.role === "driver" ? "/driver/login" : "/login";
   const { resetPassword } = useContext(AuthContext);
   const [email, setEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -36,7 +38,7 @@ export default function ForgotPasswordScreen() {
     Alert.alert(
       "Check Your Email",
       "We sent a password reset link if an account exists for this email address. Open the email to continue resetting your password.",
-      [{ text: "OK", onPress: () => router.replace("/") }]
+      [{ text: "OK", onPress: () => router.replace(loginRoute) }]
     );
   };
 
@@ -77,7 +79,7 @@ export default function ForgotPasswordScreen() {
 
           <TouchableOpacity
             style={styles.backBtn}
-            onPress={() => router.replace("/")}
+            onPress={() => router.replace(loginRoute)}
             disabled={isSending}
             activeOpacity={0.7}
           >

@@ -79,7 +79,7 @@ export default function DriverHomeScreen() {
           });
         }
 
-        locationSubscription = await Location.watchPositionAsync(
+        const subscription = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.Balanced,
             timeInterval: 5000,
@@ -94,6 +94,12 @@ export default function DriverHomeScreen() {
             }));
           }
         );
+
+        if (!mounted) {
+          subscription.remove();
+          return;
+        }
+        locationSubscription = subscription;
       } catch (error) {
         if (mounted) {
           setHasLocationPermission(false);
@@ -112,15 +118,23 @@ export default function DriverHomeScreen() {
 
   // Before pickup, route to the passenger. After pickup, route to the destination.
   useEffect(() => {
+    let active = true;
+
     const fetchDriverRoute = async (start, end) => {
-      if (!MAPBOX_ACCESS_TOKEN) return;
+      if (!MAPBOX_ACCESS_TOKEN) {
+        if (active) setRouteCoordinates([]);
+        return;
+      }
+
       try {
         const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${start.longitude},${start.latitude};${end.longitude},${end.latitude}?geometries=geojson&access_token=${MAPBOX_ACCESS_TOKEN}`;
         const response = await fetch(url);
         const data = await response.json();
 
-        if (data.routes && data.routes.length > 0) {
-          const coords = data.routes[0].geometry.coordinates.map(coord => ({
+        if (!active) return;
+
+        if (response.ok && data.routes && data.routes.length > 0) {
+          const coords = data.routes[0].geometry.coordinates.map((coord) => ({
             latitude: coord[1],
             longitude: coord[0],
           }));
@@ -129,11 +143,14 @@ export default function DriverHomeScreen() {
           setRouteCoordinates([]);
         }
       } catch (error) {
-        console.log("Error fetching driver route:", error);
-        setRouteCoordinates([]);
+        if (active) {
+          console.warn("Error fetching driver route:", error.message);
+          setRouteCoordinates([]);
+        }
       }
     };
 
+    // Before pickup, route to the passenger. After pickup, route to the destination.
     const passengerPickedUp = activeBooking?.status === "Passenger Picked Up";
     const routeTarget = passengerPickedUp
       ? activeBooking?.destinationCoords
@@ -145,6 +162,10 @@ export default function DriverHomeScreen() {
     } else {
       setRouteCoordinates([]);
     }
+
+    return () => {
+      active = false;
+    };
   }, [activeBooking, region]);
 
   const handleBookingStatus = async () => {

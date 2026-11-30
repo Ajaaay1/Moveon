@@ -5,7 +5,8 @@
 alter table public.driver_profiles
   add column if not exists vehicle_type text,
   add column if not exists is_online boolean not null default false,
-  add column if not exists auto_accept boolean not null default false;
+  add column if not exists auto_accept boolean not null default false,
+  add column if not exists service_type text not null default 'Motorcycle';
 
 create table if not exists public.bookings (
   id uuid primary key default gen_random_uuid(),
@@ -67,8 +68,8 @@ using (
       join public.driver_profiles dp on dp.user_id = p.id
       where p.id = (select auth.uid())
         and p.role = 'driver'
-        and dp.verification_status = 'approved'
         and dp.is_online = true
+        and dp.service_type = public.bookings.service
     )
   )
   or driver_id = (select auth.uid())
@@ -90,7 +91,6 @@ using (
       join public.driver_profiles dp on dp.user_id = p.id
       where p.id = (select auth.uid())
         and p.role = 'driver'
-        and dp.verification_status = 'approved'
     )
   )
   or (
@@ -101,8 +101,8 @@ using (
       join public.driver_profiles dp on dp.user_id = p.id
       where p.id = (select auth.uid())
         and p.role = 'driver'
-        and dp.verification_status = 'approved'
         and dp.is_online = true
+        and dp.service_type = public.bookings.service
     )
   )
 )
@@ -117,7 +117,6 @@ with check (
       join public.driver_profiles dp on dp.user_id = p.id
       where p.id = (select auth.uid())
         and p.role = 'driver'
-        and dp.verification_status = 'approved'
     )
   )
 );

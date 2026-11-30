@@ -164,7 +164,7 @@ export default function RegisterScreen() {
           {/* Switch to Passenger Login */}
           <TouchableOpacity
             style={styles.switchBtn}
-            onPress={() => router.push("/")}
+            onPress={() => router.push("/login")}
           >
             <Text style={styles.switchText}>
               Already have an account?{" "}

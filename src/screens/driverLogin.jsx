@@ -63,8 +63,8 @@ export default function DriverLoginScreen() {
             Log in to start driving
           </Text>
 
-          {/* Driver Email or Phone */}
-          <Text style={styles.label}>Driver Email or Phone</Text>
+          {/* Driver email */}
+          <Text style={styles.label}>Driver Email</Text>
 
           <TextInput
             style={styles.input}
@@ -108,7 +108,7 @@ export default function DriverLoginScreen() {
           {/* Forgot Password */}
           <TouchableOpacity
             style={styles.forgotPasswordBtn}
-            onPress={() => router.push("/forgot-password")}
+            onPress={() => router.push({ pathname: "/forgot-password", params: { role: "driver" } })}
           >
             <Text style={styles.forgotPasswordText}>
               Forgot Password?
@@ -140,7 +140,7 @@ export default function DriverLoginScreen() {
           {/* Passenger Login */}
           <TouchableOpacity
             style={styles.secondarySwitchBtn}
-            onPress={() => router.push("/")}
+            onPress={() => router.push("/login")}
           >
             <Text style={styles.secondarySwitchText}>
               Switch to Passenger Login
