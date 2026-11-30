@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  KeyboardAvoidingView,
   Modal,
   PanResponder,
   ScrollView,
@@ -10,6 +11,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -562,7 +564,11 @@ export default function BookingBottomSheet(p) {
         animationType="slide"
         onRequestClose={() => setActiveModal(null)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={0}
+        >
           <View style={[styles.modalCard, dark && styles.darkModalCard]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, dark && styles.darkText]}>
@@ -677,7 +683,7 @@ export default function BookingBottomSheet(p) {
               </View>
             )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </Animated.View>
   );
