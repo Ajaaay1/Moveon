@@ -67,7 +67,7 @@ function RecentTripCard({ trip, onRebook, dark }) {
         </View>
         <View style={styles.recentTripLine}>
           <View style={styles.recentDropDot} />
-          <Text style={styles.recentTripAddress} numberOfLines={1}>
+          <Text style={[styles.recentTripAddress, dark && styles.darkText]} numberOfLines={1}>
             {trip.destination || "Drop-off location"}
           </Text>
         </View>
@@ -499,7 +499,7 @@ export default function BookingBottomSheet(p) {
                 {p.rainTip > 0 && (
                   <View style={styles.fareLine}>
                     <Text style={[styles.fareLineLabel, dark && styles.darkMuted]}>Rain tip</Text>
-                    <Text style={styles.fareLineValue}>₱{Number(p.rainTip).toFixed(2)}</Text>
+                    <Text style={[styles.fareLineValue, dark && styles.darkText]}>₱{Number(p.rainTip).toFixed(2)}</Text>
                   </View>
                 )}
                 {!!p.appliedPromo && (
