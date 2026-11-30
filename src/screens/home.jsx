@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useRef, useState, useCallback } from "react";
+import React, { useContext, useMemo, useRef, useState, useCallback, useEffect } from "react";
 import { View, StyleSheet } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { AuthContext } from "./AuthContext";
@@ -9,6 +9,7 @@ import BookingBottomSheet from "../components/BookingBottomSheet";
 import ActiveRidePanel from "../components/ActiveRidePanel";
 import RatingModal from "../components/ratingModal";
 import usePassengerBooking from "../hooks/usePassengerBooking";
+import { supabase } from "../lib/supabase";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -17,7 +18,39 @@ export default function HomeScreen() {
   const [sheetExpanded, setSheetExpanded] = useState(false);
   const [bookingStep, setBookingStep] = useState("service");
   const [selectedService, setSelectedService] = useState("Motorcycle");
+  const [recentTrips, setRecentTrips] = useState([]);
   const { currentUser, authLoading, activeBooking, createBooking, clearBooking, submitRiderRating, theme } = useContext(AuthContext);
+
+  useEffect(() => {
+    const passengerId = currentUser?.id;
+    if (!passengerId || currentUser?.role !== "passenger") {
+      setRecentTrips([]);
+      return undefined;
+    }
+
+    let mounted = true;
+    const loadRecentTrips = async () => {
+      const { data, error } = await supabase
+        .from("bookings")
+        .select("id, service, pickup, destination, pickup_coords, destination_coords, created_at")
+        .eq("passenger_id", passengerId)
+        .eq("status", "completed")
+        .order("created_at", { ascending: false })
+        .limit(5);
+
+      if (error) {
+        console.warn("Recent trips could not be loaded:", error.message);
+        return;
+      }
+
+      if (mounted) setRecentTrips(data || []);
+    };
+
+    loadRecentTrips();
+    return () => {
+      mounted = false;
+    };
+  }, [currentUser?.id, currentUser?.role]);
 
   const screenTheme = useMemo(() => ({
     ...theme,
@@ -27,7 +60,7 @@ export default function HomeScreen() {
 
   const ride = usePassengerBooking({
     mapRef, params, currentUser, activeBooking, createBooking, clearBooking,
-    submitRiderRating, selectedService, setSheetExpanded,
+    submitRiderRating, selectedService, setSheetExpanded, setBookingStep,
   });
 
   const toggleSheet = useCallback((expanded) => setSheetExpanded(expanded), []);
@@ -83,6 +116,11 @@ export default function HomeScreen() {
             onToggleExpanded={toggleSheet}
             bookingStep={bookingStep}
             selectedService={selectedService}
+            recentTrips={recentTrips}
+            onRebookTrip={(trip) => {
+              setSelectedService(trip.service === "Car" ? "Car" : "Motorcycle");
+              ride.handleRebookTrip(trip);
+            }}
             onSelectService={(service) => {
               setSelectedService(service);
               setBookingStep("locations");
