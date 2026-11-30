@@ -1,4 +1,4 @@
-// Expo config for Moveon's native Mapbox Maps SDK.
+// Expo configuration for Moveon using Mapbox GL JS inside Expo Go's WebView.
 module.exports = ({ config }) => ({
   ...config,
   plugins: [
@@ -11,12 +11,6 @@ module.exports = ({ config }) => ({
       {
         locationWhenInUsePermission:
           "Moveon uses your location to show your position and set pickup points.",
-      },
-    ],
-    [
-      "@rnmapbox/maps",
-      {
-        RNMapboxMapsVersion: "11.33.0",
       },
     ],
   ],
