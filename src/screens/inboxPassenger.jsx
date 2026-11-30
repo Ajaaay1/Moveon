@@ -106,7 +106,7 @@ const createStyles = (isDark) => StyleSheet.create({
     borderBottomColor: isDark ? "#3a4653" : "#e2e8f0",
   },
   title: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "bold",
     color: isDark ? "#e2e8ed" : "#0f172a",
   },
@@ -127,7 +127,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
   messageContainer: { flex: 1 },
   notificationTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "bold",
     color: isDark ? "#e2e8ed" : "#0f172a",
   },
@@ -137,7 +137,7 @@ const createStyles = (isDark) => StyleSheet.create({
     marginTop: 5,
   },
   status: {
-    fontSize: 12,
+    fontSize: 13,
     color: isDark ? "#38bdf8" : "#0284c7",
     marginTop: 8,
   },
