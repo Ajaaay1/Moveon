@@ -40,7 +40,7 @@ function ServiceCard({ icon, title, detail, onPress }) {
 
 function RecentTripCard({ trip, onRebook }) {
   return (
-    <View style={styles.recentTripCard}>
+    <View style={[styles.recentTripCard, dark && styles.darkCard]}>
       <View style={styles.recentTripHeader}>
         <View style={styles.recentTripService}>
           <View style={styles.recentTripIcon}>
@@ -57,7 +57,7 @@ function RecentTripCard({ trip, onRebook }) {
           <Ionicons name="arrow-forward" size={15} color={BLUE} />
         </TouchableOpacity>
       </View>
-      <View style={styles.recentTripLocations}>
+      <View style={[styles.recentTripLocations, dark && styles.darkInset]}>
         <View style={styles.recentTripLine}>
           <View style={styles.recentPickupDot} />
           <Text style={styles.recentTripAddress} numberOfLines={1}>
@@ -95,6 +95,7 @@ function MapAction({ icon, label, onPress, secondary, loading }) {
 
 export default function BookingBottomSheet(p) {
   const [activeModal, setActiveModal] = useState(null);
+  const dark = p.theme?.background === "#0b1220";
 
   const pan = useMemo(
     () =>
@@ -123,6 +124,7 @@ export default function BookingBottomSheet(p) {
     <View
       style={[
         styles.sheet,
+        dark && styles.darkSheet,
         { maxHeight: p.bookingStep === "locations" ? (p.sheetExpanded ? "89%" : "52%") : (p.sheetExpanded ? "89%" : 112) },
       ]}
     >
@@ -172,7 +174,7 @@ export default function BookingBottomSheet(p) {
 
       {p.bookingStep === "locations" || p.sheetExpanded ? (
         <ScrollView
-          style={styles.scroll}
+          style={[styles.scroll, dark && styles.darkScroll]}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -214,7 +216,7 @@ export default function BookingBottomSheet(p) {
                   ))}
                 </ScrollView>
               ) : (
-                <View style={styles.emptyRecent}>
+                <View style={[styles.emptyRecent, dark && styles.darkInset]}>
                   <Ionicons name="time-outline" size={19} color="#93A0AD" />
                   <Text style={styles.emptyRecentText}>Your completed trips will appear here.</Text>
                 </View>
@@ -222,7 +224,7 @@ export default function BookingBottomSheet(p) {
             </>
           ) : (
             <>
-              <View style={styles.locationCard}>
+              <View style={[styles.locationCard, dark && styles.darkCard]}>
                 <View style={styles.locationRow}>
                   <View style={styles.locationMarkerColumn}>
                     <View style={styles.pickupMarker} />
@@ -347,7 +349,7 @@ export default function BookingBottomSheet(p) {
                 <Text style={styles.comingSoonText}>Tap to add</Text>
               </View>
               <TouchableOpacity
-                style={[styles.addOnCard, p.insurancePlus && styles.addOnCardSelected]}
+                style={[styles.addOnCard, dark && styles.darkCard, p.insurancePlus && styles.addOnCardSelected]}
                 onPress={p.onToggleInsurancePlus}
                 activeOpacity={0.8}
               >
@@ -365,7 +367,7 @@ export default function BookingBottomSheet(p) {
                 />
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.raincoatCard, p.raincoatRequested && styles.addOnCardSelected]}
+                style={[styles.raincoatCard, dark && styles.darkCard, p.raincoatRequested && styles.addOnCardSelected]}
                 onPress={p.onToggleRaincoat}
                 activeOpacity={0.8}
                 disabled={p.selectedService !== "Motorcycle"}
@@ -389,7 +391,7 @@ export default function BookingBottomSheet(p) {
                 />
               </TouchableOpacity>
 
-              <View style={styles.rainTipCard}>
+              <View style={[styles.rainTipCard, dark && styles.darkInset]}>
                 <View style={styles.rainTipHeader}>
                   <View style={styles.rainTipIcon}>
                     <Ionicons name="umbrella-outline" size={23} color={BLUE} />
@@ -410,7 +412,7 @@ export default function BookingBottomSheet(p) {
                     return (
                       <TouchableOpacity
                         key={amount}
-                        style={[styles.tipOption, selected && styles.tipOptionSelected]}
+                        style={[styles.tipOption, dark && styles.darkCard, selected && styles.tipOptionSelected]}
                         onPress={() => p.onSelectRainTip(selected ? 0 : amount)}
                         activeOpacity={0.8}
                       >
@@ -423,7 +425,7 @@ export default function BookingBottomSheet(p) {
                 </View>
               </View>
 
-              <View style={styles.fareSummary}>
+              <View style={[styles.fareSummary, dark && styles.darkDivider]}>
                 <View style={styles.fareServiceRow}>
                   <TouchableOpacity
                     style={styles.fareServiceName}
@@ -641,6 +643,11 @@ const styles = StyleSheet.create({
     zIndex: 20,
     overflow: "hidden",
   },
+  darkSheet: { backgroundColor: "#111c2e", borderColor: "#2b3a4f" },
+  darkScroll: { backgroundColor: "#111c2e" },
+  darkCard: { backgroundColor: "#172338", borderColor: "#2b3a4f" },
+  darkInset: { backgroundColor: "#1e293b" },
+  darkDivider: { borderTopColor: "#2b3a4f" },
   dragArea: { paddingHorizontal: 20 },
   handle: { width: 44, height: 5, borderRadius: 5, backgroundColor: "#CBD5E1", alignSelf: "center", marginBottom: 13 },
   serviceHeading: {
