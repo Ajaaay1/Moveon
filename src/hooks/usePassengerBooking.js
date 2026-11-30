@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, BackHandler } from "react-native";
 import * as Location from "expo-location";
+import { supabase } from "../lib/supabase";
 
 const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
 
@@ -52,7 +53,82 @@ export default function usePassengerBooking({
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [isSubmittingRating, setIsSubmittingRating] = useState(false);
 
+  const [paymentMethod, setPaymentMethod] = useState("Cash");
+  const [tripNotes, setTripNotes] = useState("");
+  const [promoCodeInput, setPromoCodeInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState(null);
+  const [promoStatus, setPromoStatus] = useState("");
+  const [isApplyingPromo, setIsApplyingPromo] = useState(false);
+  const [insurancePlus, setInsurancePlus] = useState(false);
+  const [raincoatRequested, setRaincoatRequested] = useState(false);
+  const [rainTip, setRainTip] = useState(0);
+
   const estimatedFare = distance > 0 ? 50 + distance * 25 : 0;
+  const promoDiscount = appliedPromo
+    ? Math.min(
+        estimatedFare,
+        appliedPromo.discountType === "percent"
+          ? estimatedFare * (appliedPromo.discountValue / 100)
+          : appliedPromo.discountValue
+      )
+    : 0;
+  const raincoatFee = raincoatRequested ? 19 : 0;
+  const totalFare = Math.max(0, estimatedFare - promoDiscount) + raincoatFee + rainTip;
+
+  const handleApplyPromo = async () => {
+    const code = promoCodeInput.trim().toUpperCase();
+    if (!code) {
+      setPromoStatus("Enter a promo code first.");
+      return { success: false };
+    }
+    if (estimatedFare <= 0 || isCalculatingRoute) {
+      setPromoStatus("Set both trip locations and calculate the route first.");
+      return { success: false };
+    }
+
+    setIsApplyingPromo(true);
+    setPromoStatus("");
+    try {
+      const { data, error } = await supabase
+        .from("promo_codes")
+        .select("code, discount_type, discount_value")
+        .eq("code", code)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) {
+        setAppliedPromo(null);
+        setPromoStatus("This promo code is invalid, expired, or inactive.");
+        return { success: false };
+      }
+
+      setAppliedPromo({
+        code: data.code,
+        discountType: data.discount_type,
+        discountValue: Number(data.discount_value),
+      });
+      setPromoCodeInput(data.code);
+      setPromoStatus("Promo applied. You save ₱" + Math.min(
+        estimatedFare,
+        data.discount_type === "percent"
+          ? estimatedFare * (Number(data.discount_value) / 100)
+          : Number(data.discount_value)
+      ).toFixed(2) + ".");
+      return { success: true };
+    } catch (error) {
+      setAppliedPromo(null);
+      setPromoStatus(error.message || "Could not validate this promo code.");
+      return { success: false, message: error.message };
+    } finally {
+      setIsApplyingPromo(false);
+    }
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null);
+    setPromoCodeInput("");
+    setPromoStatus("");
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -381,6 +457,14 @@ export default function usePassengerBooking({
     setSearchQuery("");
     setSelectionTarget(null);
     setSearchTarget("destination");
+    setPaymentMethod("Cash");
+    setTripNotes("");
+    setPromoCodeInput("");
+    setAppliedPromo(null);
+    setPromoStatus("");
+    setInsurancePlus(false);
+    setRaincoatRequested(false);
+    setRainTip(0);
     setBookingStep?.("locations");
     setSheetExpanded(true);
 
@@ -417,7 +501,16 @@ export default function usePassengerBooking({
         destinationText,
         pickup: pickupText || "Current location",
         distance: distance.toFixed(2) + " km",
-        fare: "₱" + estimatedFare.toFixed(2),
+        baseFare: estimatedFare,
+        fare: "₱" + totalFare.toFixed(2),
+        paymentMethod,
+        promoCode: appliedPromo?.code || null,
+        promoDiscount,
+        tripNotes: tripNotes.trim(),
+        insurancePlus,
+        raincoatRequested,
+        raincoatFee,
+        rainTip,
       });
     } catch (error) {
       result = {
@@ -459,7 +552,11 @@ export default function usePassengerBooking({
       "Pickup: " + pickupText +
         "\nDestination: " + destinationText +
         "\nDistance: " + distance.toFixed(2) + " km" +
-        "\nEstimated fare: ₱" + estimatedFare.toFixed(2),
+        "\nRide fare: ₱" + estimatedFare.toFixed(2) +
+        (promoDiscount > 0 ? "\nPromo discount: -₱" + promoDiscount.toFixed(2) : "") +
+        (raincoatRequested ? "\nRaincoat: ₱19.00" : "") +
+        (rainTip > 0 ? "\nRain tip: ₱" + rainTip.toFixed(2) : "") +
+        "\nTotal cash payment: ₱" + totalFare.toFixed(2),
       [
         { text: "Review Again", style: "cancel" },
         { text: "Book Ride", onPress: handleSubmitBooking },
@@ -481,6 +578,14 @@ export default function usePassengerBooking({
     setRouteCoordinates([]);
     setRouteError("");
     setSelectionTarget(null);
+    setPaymentMethod("Cash");
+    setTripNotes("");
+    setPromoCodeInput("");
+    setAppliedPromo(null);
+    setPromoStatus("");
+    setInsurancePlus(false);
+    setRaincoatRequested(false);
+    setRainTip(0);
   };
 
   const handleSubmitRating = async (rating) => {
@@ -526,6 +631,26 @@ export default function usePassengerBooking({
     routeCoordinates,
     distance,
     estimatedFare,
+    totalFare,
+    paymentMethod,
+    setPaymentMethod,
+    tripNotes,
+    setTripNotes,
+    promoCodeInput,
+    setPromoCodeInput,
+    appliedPromo,
+    promoDiscount,
+    promoStatus,
+    isApplyingPromo,
+    handleApplyPromo,
+    handleRemovePromo,
+    insurancePlus,
+    setInsurancePlus,
+    raincoatRequested,
+    setRaincoatRequested,
+    raincoatFee,
+    rainTip,
+    setRainTip,
     routeError,
     isCalculatingRoute,
     isSubmittingBooking,
