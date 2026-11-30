@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ActivityIndicator,
   Keyboard,
@@ -22,6 +23,7 @@ export default function DestinationSearch({
   theme,
 }) {
   const inputRef = useRef(null);
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     if (focusRequest > 0) {
@@ -42,7 +44,7 @@ export default function DestinationSearch({
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+    <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border, top: insets.top + 8 }]}>
       <View style={styles.searchRow}>
         <Ionicons name="search" size={17} color={theme.muted} style={styles.searchIcon} />
         <TextInput
@@ -80,7 +82,6 @@ export default function DestinationSearch({
 const styles = StyleSheet.create({
   container: {
     position: "absolute",
-    top: 12,
     left: 12,
     right: 12,
     zIndex: 12,
