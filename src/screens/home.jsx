@@ -69,37 +69,58 @@ export default function HomeScreen() {
 
 
   useEffect(() => {
-    (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Permission to access location was denied.');
-        return;
-      }
-      let location = await Location.getCurrentPositionAsync({});
-      const coords = {
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-      };
-      
-      setCurrentLocation(coords);
-      setInitialRegion({
-        ...coords,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      });
+    let mounted = true;
 
+    const loadCurrentLocation = async () => {
       try {
-        const [address] = await Location.reverseGeocodeAsync(coords);
-        const pickupAddress = address
-          ? [address.name, address.street, address.district, address.city]
-              .filter((part, index, items) => part && items.indexOf(part) === index)
-              .join(", ")
-          : "";
-        setPickupText(pickupAddress || "Current Location");
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+          if (mounted) {
+            setPickupText("Location permission required");
+            Alert.alert("Permission Denied", "Allow location access so Moveon can set your pickup point.");
+          }
+          return;
+        }
+
+        const location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        const coords = {
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        };
+
+        if (!mounted) return;
+        setCurrentLocation(coords);
+        setInitialRegion({
+          ...coords,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        });
+
+        try {
+          const [address] = await Location.reverseGeocodeAsync(coords);
+          const pickupAddress = address
+            ? [address.name, address.street, address.district, address.city]
+                .filter((part, index, items) => part && items.indexOf(part) === index)
+                .join(", ")
+            : "";
+          if (mounted) setPickupText(pickupAddress || "Current Location");
+        } catch (error) {
+          if (mounted) setPickupText("Current Location");
+        }
       } catch (error) {
-        setPickupText("Current Location");
+        if (mounted) {
+          setPickupText("Unable to get current location");
+          Alert.alert("Location Error", error.message || "Moveon could not read your current location.");
+        }
       }
-    })();
+    };
+
+    loadCurrentLocation();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   // Request the road distance and route so the fare uses the calculated route.
@@ -353,8 +374,14 @@ export default function HomeScreen() {
   const handleSubmitRating = async (rating) => {
     if (!activeBooking?.id || rating < 1) return { success: false };
     setIsSubmittingRating(true);
-    const result = await submitRiderRating(activeBooking.id, rating);
-    setIsSubmittingRating(false);
+    let result;
+    try {
+      result = await submitRiderRating(activeBooking.id, rating);
+    } catch (error) {
+      result = { success: false, message: error.message || "Unexpected rating error." };
+    } finally {
+      setIsSubmittingRating(false);
+    }
 
     if (!result?.success) {
       Alert.alert("Rating Failed", result?.message || "Your rating could not be saved.");
