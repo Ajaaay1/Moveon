@@ -69,6 +69,7 @@ export default function DriverHomeScreen() {
     if (
       !activeBooking?.id ||
       !activeStatuses.includes(activeBooking.status) ||
+      !hasLocationPermission ||
       !currentUser?.id ||
       !Number.isFinite(Number(region.latitude)) ||
       !Number.isFinite(Number(region.longitude))
@@ -99,6 +100,7 @@ export default function DriverHomeScreen() {
     activeBooking?.id,
     activeBooking?.status,
     currentUser?.id,
+    hasLocationPermission,
     region.latitude,
     region.longitude,
   ]);
