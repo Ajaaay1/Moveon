@@ -81,6 +81,10 @@ export default function HomeScreen() {
         theme={screenTheme}
       />
 
+      {!activeBooking && sheetExpanded && bookingStep === "service" && (
+        <View pointerEvents="none" style={styles.serviceBackdrop} />
+      )}
+
       {!activeBooking && bookingStep === "locations" && sheetExpanded && !ride.selectionTarget && (
         <DestinationSearch
           value={ride.searchQuery}
@@ -154,4 +158,11 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({ container: { flex: 1 } });
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  serviceBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(15, 23, 42, 0.38)",
+    zIndex: 5,
+  },
+});
