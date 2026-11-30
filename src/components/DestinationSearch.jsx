@@ -10,9 +10,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-const BLUE = "#0284C7";
-const PALE_BLUE = "#E0F2FE";
-
 export default function DestinationSearch({
   value,
   onChangeText,
@@ -52,8 +49,8 @@ export default function DestinationSearch({
       ]}
     >
       <View style={styles.headerRow}>
-        <View style={styles.headerIcon}>
-          <Ionicons name="search" size={15} color={BLUE} />
+        <View style={[styles.headerIcon, { backgroundColor: theme.accentSoft }]}>
+          <Ionicons name="search" size={15} color={theme.accent} />
         </View>
         <Text style={[styles.headerLabel, { color: theme.muted }]}>
           SEARCH ON MAP
@@ -87,6 +84,7 @@ export default function DestinationSearch({
           activeOpacity={0.8}
           style={[
             styles.searchButton,
+            { backgroundColor: theme.accent },
             (disabled || loading || !String(value || "").trim()) && styles.searchButtonDisabled,
           ]}
         >
