@@ -61,6 +61,10 @@ export default function DriverHomeScreen() {
   const lastDriverLocationWriteRef = useRef(0);
 
   useEffect(() => {
+    lastDriverLocationWriteRef.current = 0;
+  }, [activeBooking?.id]);
+
+  useEffect(() => {
     const activeStatuses = [
       "Proceed to Pick Up",
       "Arrived at Pick Up",
@@ -91,9 +95,13 @@ export default function DriverHomeScreen() {
       .eq("id", activeBooking.id)
       .eq("driver_id", currentUser.id)
       .in("status", ["accepted", "arrived", "in_progress"])
-      .then(({ error }) => {
+      .select("id")
+      .maybeSingle()
+      .then(({ data, error }) => {
         if (error) {
           console.warn("Driver location could not be shared:", error.message);
+        } else if (!data) {
+          console.warn("Driver location was not saved because no assigned active booking row was updated.");
         }
       });
   }, [
