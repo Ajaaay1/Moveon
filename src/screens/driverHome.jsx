@@ -328,34 +328,72 @@ export default function DriverHomeScreen() {
           </>
         ) : isOnline ? (
           <>
-            <Text style={styles.panelTitle}>Incoming Ride Requests</Text>
+            <View style={styles.incomingHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.panelTitle}>Incoming Ride Requests</Text>
+                <Text style={styles.incomingSubtitle}>Review the trip before accepting</Text>
+              </View>
+              <View style={styles.requestCountBadge}>
+                <Text style={styles.requestCountText}>{incomingBookings?.length || 0}</Text>
+              </View>
+            </View>
             {incomingBookings?.length ? incomingBookings.map((booking) => (
               <View key={booking.id} style={styles.requestCard}>
-                <View style={styles.bookingHeader}>
-                  <Text style={styles.panelSubtitle}>{booking.passenger}</Text>
-                  <Text style={styles.fare}>{booking.fare}</Text>
+                <View style={styles.requestTopRow}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={styles.requestPassenger} numberOfLines={1}>{booking.passenger || "Passenger"}</Text>
+                    <Text style={styles.requestType}>New ride request</Text>
+                  </View>
+                  <View style={styles.requestFareBadge}>
+                    <Text style={styles.requestFare}>{booking.fare}</Text>
+                  </View>
                 </View>
-                <Text style={styles.bookingLine}>Pickup: {booking.pickup}</Text>
-                <Text style={styles.bookingLine}>Destination: {booking.destination}</Text>
-                <Text style={styles.bookingLine}>Payment: {booking.payment_method || "Cash"}</Text>
-                {booking.raincoat_requested === true && (
-                  <Text style={styles.bookingLine}>Raincoat requested • ₱{Number(booking.raincoat_fee || 19).toFixed(2)}</Text>
+
+                <View style={styles.requestDetails}>
+                  <View style={styles.requestDetailRow}>
+                    <Ionicons name="location-outline" size={16} color={isDark ? "#8AB3C7" : "#0284c7"} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.requestDetailLabel}>PICKUP</Text>
+                      <Text style={styles.requestDetailText}>{booking.pickup}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.requestDetailRow}>
+                    <Ionicons name="flag-outline" size={16} color={isDark ? "#8AB3C7" : "#0284c7"} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.requestDetailLabel}>DROP-OFF</Text>
+                      <Text style={styles.requestDetailText}>{booking.destination}</Text>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.requestMetaRow}>
+                  <Ionicons name="cash-outline" size={15} color={isDark ? "#A1ADB9" : "#64748b"} />
+                  <Text style={styles.requestMetaText}>{booking.payment_method || "Cash"}</Text>
+                  {Number(booking.rain_tip) > 0 && (
+                    <Text style={styles.requestMetaText}>• Rain tip ₱{Number(booking.rain_tip).toFixed(2)}</Text>
+                  )}
+                  {booking.raincoat_requested === true && (
+                    <Text style={styles.requestMetaText}>• Raincoat</Text>
+                  )}
+                </View>
+                {(booking.insurance_plus === true || !!booking.trip_notes || !!booking.promo_code) && (
+                  <View style={styles.requestExtras}>
+                    {booking.insurance_plus === true && <Text style={styles.requestExtraText}>Insurance Plus</Text>}
+                    {!!booking.promo_code && <Text style={styles.requestExtraText}>Promo: {booking.promo_code}</Text>}
+                    {!!booking.trip_notes && <Text style={styles.requestExtraText}>Note: {booking.trip_notes}</Text>}
+                  </View>
                 )}
-                {booking.insurance_plus === true && (
-                  <Text style={styles.bookingLine}>Insurance Plus requested</Text>
-                )}
-                {Number(booking.rain_tip) > 0 && (
-                  <Text style={styles.bookingLine}>Rain tip: ₱{Number(booking.rain_tip).toFixed(2)}</Text>
-                )}
-                {!!booking.trip_notes && (
-                  <Text style={styles.bookingLine}>Note: {booking.trip_notes}</Text>
-                )}
-                <TouchableOpacity style={styles.bookButton} onPress={() => handleAcceptBooking(booking.id)}>
-                  <Text style={styles.bookButtonText}>Accept Booking</Text>
+
+                <TouchableOpacity style={styles.acceptRequestButton} onPress={() => handleAcceptBooking(booking.id)} activeOpacity={0.85}>
+                  <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
+                  <Text style={styles.acceptRequestButtonText}>Accept Booking</Text>
                 </TouchableOpacity>
               </View>
             )) : (
-              <Text style={styles.panelSubtitle}>Waiting for incoming passenger bookings...</Text>
+              <View style={styles.emptyRequests}>
+                <Ionicons name="time-outline" size={22} color={isDark ? "#A1ADB9" : "#64748b"} />
+                <Text style={styles.panelSubtitle}>Waiting for incoming passenger bookings...</Text>
+              </View>
             )}
           </>
         ) : (
@@ -421,9 +459,51 @@ const createStyles = (isDark) => StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     zIndex: 6,
   },
-  bottomPanelContent: { paddingBottom: 8 },
-  bottomPanel: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: isDark ? "#202b36" : "#ffffff", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 18, paddingTop: 15, paddingBottom: 28, elevation: 10, maxHeight: "55%" },
-  requestCard: { borderTopWidth: 1, borderTopColor: isDark ? "#3a4653" : "#e2e8f0", paddingTop: 10, marginTop: 8 },
+  bottomPanelContent: { paddingBottom: 10 },
+  bottomPanel: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: isDark ? "#202b36" : "#ffffff",
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderTopWidth: 1,
+    borderColor: isDark ? "#3a4653" : "#e2e8f0",
+    paddingHorizontal: 15,
+    paddingTop: 13,
+    paddingBottom: 16,
+    elevation: 9,
+    maxHeight: "43%",
+  },
+  incomingHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 },
+  incomingSubtitle: { color: isDark ? "#A1ADB9" : "#64748b", fontSize: 11, marginTop: 3 },
+  requestCountBadge: { minWidth: 30, height: 30, borderRadius: 15, backgroundColor: isDark ? "#354450" : "#e0f2fe", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  requestCountText: { color: isDark ? "#E2E8ED" : "#0369a1", fontSize: 12, fontWeight: "800" },
+  requestCard: {
+    backgroundColor: isDark ? "#26323E" : "#f8fafc",
+    borderColor: isDark ? "#3a4653" : "#e2e8f0",
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 10,
+  },
+  requestTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 },
+  requestPassenger: { color: isDark ? "#E2E8ED" : "#0f172a", fontSize: 14, fontWeight: "800" },
+  requestType: { color: isDark ? "#A1ADB9" : "#64748b", fontSize: 10, marginTop: 2 },
+  requestFareBadge: { backgroundColor: isDark ? "#354450" : "#e0f2fe", borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
+  requestFare: { color: isDark ? "#8AB3C7" : "#0284c7", fontSize: 15, fontWeight: "900" },
+  requestDetails: { borderTopWidth: 1, borderTopColor: isDark ? "#3a4653" : "#e2e8f0", borderBottomWidth: 1, borderBottomColor: isDark ? "#3a4653" : "#e2e8f0", paddingVertical: 8, gap: 8 },
+  requestDetailRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  requestDetailLabel: { color: isDark ? "#8AB3C7" : "#0369a1", fontSize: 9, fontWeight: "800", letterSpacing: 0.7, marginBottom: 2 },
+  requestDetailText: { color: isDark ? "#D4DCE3" : "#334155", fontSize: 11, lineHeight: 15 },
+  requestMetaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6, paddingTop: 8 },
+  requestMetaText: { color: isDark ? "#B8C3CC" : "#475569", fontSize: 10, fontWeight: "600" },
+  requestExtras: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 7 },
+  requestExtraText: { color: isDark ? "#A1ADB9" : "#64748b", backgroundColor: isDark ? "#202B36" : "#eef2f6", borderRadius: 7, paddingHorizontal: 7, paddingVertical: 4, fontSize: 9 },
+  acceptRequestButton: { minHeight: 41, borderRadius: 11, backgroundColor: isDark ? "#4A819B" : "#0284c7", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, marginTop: 11 },
+  acceptRequestButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  emptyRequests: { minHeight: 55, borderRadius: 12, backgroundColor: isDark ? "#26323E" : "#f8fafc", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, padding: 10 },
   bookingHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
   panelTitle: { color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 15, fontWeight: "bold" },
   panelSubtitle: { color: isDark ? "#a1adb9" : "#64748b", fontSize: 13, marginTop: 4 },
