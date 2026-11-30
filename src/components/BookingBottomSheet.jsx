@@ -251,6 +251,11 @@ export default function BookingBottomSheet(p) {
                         loading={p.isGettingCurrentLocation}
                       />
                       <MapAction
+                        icon="search-outline"
+                        label="Search on map"
+                        onPress={() => p.onSearchLocation("pickup")}
+                      />
+                      <MapAction
                         icon="map-outline"
                         label="Pin on map"
                         onPress={() => p.onSelectLocation("pickup")}
@@ -283,6 +288,11 @@ export default function BookingBottomSheet(p) {
                       {destinationLabel.subtitle}
                     </Text>
                     <View style={styles.mapActionsRow}>
+                      <MapAction
+                        icon="search-outline"
+                        label="Search on map"
+                        onPress={() => p.onSearchLocation("destination")}
+                      />
                       <MapAction
                         icon="map-outline"
                         label="Pin on map"
