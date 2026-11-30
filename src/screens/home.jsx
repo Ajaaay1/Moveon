@@ -8,6 +8,7 @@ import MapSelectionHint from "../components/MapSelectionHint";
 import BookingBottomSheet from "../components/BookingBottomSheet";
 import ActiveRidePanel from "../components/ActiveRidePanel";
 import RatingModal from "../components/ratingModal";
+import BookingConfirmModal from "../components/BookingConfirmModal";
 import usePassengerBooking from "../hooks/usePassengerBooking";
 import { supabase } from "../lib/supabase";
 
@@ -171,6 +172,21 @@ export default function HomeScreen() {
         />
       )}
 
+      <BookingConfirmModal
+        visible={ride.isConfirmBookingOpen}
+        service={selectedService}
+        pickup={ride.pickupText}
+        destination={ride.destinationText}
+        distance={ride.distance}
+        fare={ride.estimatedFare}
+        discount={ride.promoDiscount}
+        raincoat={ride.raincoatFee}
+        rainTip={ride.rainTip}
+        total={ride.totalFare}
+        theme={screenTheme}
+        onReviewAgain={ride.closeConfirmBooking}
+        onBookRide={ride.confirmBooking}
+      />
       <RatingModal visible={ride.isRatingModalOpen} isSubmitting={ride.isSubmittingRating} onSubmit={ride.handleSubmitRating} theme={screenTheme} />
     </View>
   );
