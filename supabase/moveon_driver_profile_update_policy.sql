@@ -25,6 +25,10 @@ with check (
     where p.id = (select auth.uid())
       and p.role = 'driver'
   )
+  and (
+    verification_status = 'approved'
+    or (is_online = false and auto_accept = false)
+  )
 );
 
 revoke update on public.driver_profiles from authenticated;

@@ -62,8 +62,13 @@ using (
   or (
     status = 'searching'
     and exists (
-      select 1 from public.profiles p
-      where p.id = (select auth.uid()) and p.role = 'driver'
+      select 1
+      from public.profiles p
+      join public.driver_profiles dp on dp.user_id = p.id
+      where p.id = (select auth.uid())
+        and p.role = 'driver'
+        and dp.verification_status = 'approved'
+        and dp.is_online = true
     )
   )
   or driver_id = (select auth.uid())
@@ -77,11 +82,28 @@ on public.bookings for update to authenticated
 using (
   (passenger_id = (select auth.uid()) and status = 'searching')
   or (
-    exists (
-      select 1 from public.profiles p
-      where p.id = (select auth.uid()) and p.role = 'driver'
+    driver_id = (select auth.uid())
+    and status in ('accepted', 'arrived', 'in_progress')
+    and exists (
+      select 1
+      from public.profiles p
+      join public.driver_profiles dp on dp.user_id = p.id
+      where p.id = (select auth.uid())
+        and p.role = 'driver'
+        and dp.verification_status = 'approved'
     )
-    and (status = 'searching' or driver_id = (select auth.uid()))
+  )
+  or (
+    status = 'searching'
+    and exists (
+      select 1
+      from public.profiles p
+      join public.driver_profiles dp on dp.user_id = p.id
+      where p.id = (select auth.uid())
+        and p.role = 'driver'
+        and dp.verification_status = 'approved'
+        and dp.is_online = true
+    )
   )
 )
 with check (
@@ -90,8 +112,12 @@ with check (
     driver_id = (select auth.uid())
     and status in ('accepted', 'arrived', 'in_progress', 'completed')
     and exists (
-      select 1 from public.profiles p
-      where p.id = (select auth.uid()) and p.role = 'driver'
+      select 1
+      from public.profiles p
+      join public.driver_profiles dp on dp.user_id = p.id
+      where p.id = (select auth.uid())
+        and p.role = 'driver'
+        and dp.verification_status = 'approved'
     )
   )
 );

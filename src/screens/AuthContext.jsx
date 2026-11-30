@@ -549,12 +549,12 @@ export const AuthProvider = ({ children }) => {
     }
 
     if (
-      changes.is_online === true &&
+      (changes.is_online === true || changes.auto_accept === true) &&
       currentUser?.driverProfile?.verification_status !== "approved"
     ) {
       return {
         success: false,
-        message: "Your driver account must be approved before you can go online.",
+        message: "Your driver account must be approved before you can go online or enable auto-accept.",
       };
     }
 
