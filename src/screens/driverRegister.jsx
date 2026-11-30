@@ -130,7 +130,7 @@ export default function DriverRegisterScreen() {
       [
         {
           text: "OK",
-          onPress: () => router.replace("/driverHome"),
+          onPress: () => router.replace("/(tabs)/driverHome"),
         },
       ]
     );
