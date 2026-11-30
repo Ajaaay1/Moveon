@@ -14,6 +14,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 
 const BLUE = "#0284C7";
+const DARK_ACCENT = "#719FB7";
 const PALE_BLUE = "#E4F5FC";
 const TEXT = "#101827";
 const MUTED = "#778391";
@@ -27,14 +28,18 @@ function splitLocationLabel(value, fallback) {
   };
 }
 
-function ServiceCard({ icon, title, detail, onPress }) {
+function ServiceCard({ icon, title, detail, onPress, dark }) {
   return (
-    <TouchableOpacity style={styles.serviceCard} onPress={onPress} activeOpacity={0.82}>
-      <View style={styles.serviceIcon}>
-        <Ionicons name={icon} size={45} color={BLUE} />
+    <TouchableOpacity
+      style={[styles.serviceCard, dark && styles.darkServiceCard]}
+      onPress={onPress}
+      activeOpacity={0.82}
+    >
+      <View style={[styles.serviceIcon, dark && styles.darkServiceIcon]}>
+        <Ionicons name={icon} size={45} color={dark ? DARK_ACCENT : BLUE} />
       </View>
-      <Text style={styles.serviceName}>{title}</Text>
-      <Text style={styles.serviceDetail}>{detail}</Text>
+      <Text style={[styles.serviceName, dark && styles.darkText]}>{title}</Text>
+      <Text style={[styles.serviceDetail, dark && styles.darkMuted]}>{detail}</Text>
     </TouchableOpacity>
   );
 }
@@ -44,18 +49,18 @@ function RecentTripCard({ trip, onRebook, dark }) {
     <View style={[styles.recentTripCard, dark && styles.darkCard]}>
       <View style={styles.recentTripHeader}>
         <View style={styles.recentTripService}>
-          <View style={styles.recentTripIcon}>
+          <View style={[styles.recentTripIcon, dark && styles.darkIconSurface]}>
             <Ionicons
               name={trip.service === "Car" ? "car-sport-outline" : "bicycle-outline"}
               size={22}
-              color={BLUE}
+              color={dark ? DARK_ACCENT : BLUE}
             />
           </View>
           <Text style={[styles.recentTripServiceText, dark && styles.darkText]}>{trip.service || "Motorcycle"}</Text>
         </View>
         <TouchableOpacity style={styles.rebookButton} onPress={() => onRebook(trip)} activeOpacity={0.8}>
-          <Text style={styles.rebookText}>Rebook</Text>
-          <Ionicons name="arrow-forward" size={15} color={BLUE} />
+          <Text style={[styles.rebookText, dark && styles.darkAccent]}>Rebook</Text>
+          <Ionicons name="arrow-forward" size={15} color={dark ? DARK_ACCENT : BLUE} />
         </TouchableOpacity>
       </View>
       <View style={[styles.recentTripLocations, dark && styles.darkInset]}>
@@ -76,27 +81,32 @@ function RecentTripCard({ trip, onRebook, dark }) {
   );
 }
 
-function MapAction({ icon, label, onPress, secondary, loading }) {
+function MapAction({ icon, label, onPress, secondary, loading, dark }) {
   return (
     <TouchableOpacity
-      style={[styles.mapAction, secondary && styles.mapActionSecondary]}
+      style={[
+        styles.mapAction,
+        dark && styles.darkMapAction,
+        secondary && styles.mapActionSecondary,
+        dark && secondary && styles.darkMapActionSecondary,
+      ]}
       onPress={onPress}
       disabled={loading}
       activeOpacity={0.78}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={BLUE} />
+        <ActivityIndicator size="small" color={dark ? DARK_ACCENT : BLUE} />
       ) : (
-        <Ionicons name={icon} size={15} color={BLUE} />
+        <Ionicons name={icon} size={15} color={dark ? DARK_ACCENT : BLUE} />
       )}
-      <Text style={styles.mapActionText}>{label}</Text>
+      <Text style={[styles.mapActionText, dark && styles.darkText]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
 export default function BookingBottomSheet(p) {
   const [activeModal, setActiveModal] = useState(null);
-  const dark = p.theme?.background === "#0b1220";
+  const dark = p.theme?.background === "#151c24";
 
   const sheetTranslateY = useRef(new Animated.Value(0)).current;
   const dragStartY = useRef(0);
@@ -216,12 +226,14 @@ export default function BookingBottomSheet(p) {
               </View>
               <View style={styles.serviceGrid}>
                 <ServiceCard
+                  dark={dark}
                   icon="bicycle-outline"
                   title="Motorcycle"
                   detail="Quick solo rides"
                   onPress={() => p.onSelectService("Motorcycle")}
                 />
                 <ServiceCard
+                  dark={dark}
                   icon="car-sport-outline"
                   title="Car"
                   detail="More room to ride"
@@ -274,6 +286,7 @@ export default function BookingBottomSheet(p) {
                     </Text>
                     <View style={styles.mapActionsRow}>
                       <MapAction
+                        dark={dark}
                         icon="navigate-outline"
                         label="Use current location"
                         onPress={p.onUseCurrentLocation}
@@ -281,11 +294,13 @@ export default function BookingBottomSheet(p) {
                         loading={p.isGettingCurrentLocation}
                       />
                       <MapAction
+                        dark={dark}
                         icon="search-outline"
                         label="Search on map"
                         onPress={() => p.onSearchLocation("pickup")}
                       />
                       <MapAction
+                        dark={dark}
                         icon="map-outline"
                         label="Pin on map"
                         onPress={() => p.onSelectLocation("pickup")}
@@ -300,7 +315,7 @@ export default function BookingBottomSheet(p) {
                   disabled={!p.hasPickup || !p.hasDestination}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="swap-vertical" size={20} color={BLUE} />
+                  <Ionicons name="swap-vertical" size={20} color={dark ? DARK_ACCENT : BLUE} />
                 </TouchableOpacity>
 
                 <View style={styles.dropoffRow}>
@@ -319,11 +334,13 @@ export default function BookingBottomSheet(p) {
                     </Text>
                     <View style={styles.mapActionsRow}>
                       <MapAction
+                        dark={dark}
                         icon="search-outline"
                         label="Search on map"
                         onPress={() => p.onSearchLocation("destination")}
                       />
                       <MapAction
+                        dark={dark}
                         icon="map-outline"
                         label="Pin on map"
                         onPress={() => p.onSelectLocation("destination")}
@@ -338,7 +355,7 @@ export default function BookingBottomSheet(p) {
                     onPress={() => setActiveModal("payment")}
                     activeOpacity={0.75}
                   >
-                    <Ionicons name="cash" size={19} color={BLUE} />
+                    <Ionicons name="cash" size={19} color={dark ? DARK_ACCENT : BLUE} />
                     <Text style={[styles.paymentActionText, dark && styles.darkText]}>{p.paymentMethod || "Cash"}</Text>
                   </TouchableOpacity>
                   <View style={styles.paymentDivider} />
@@ -367,8 +384,8 @@ export default function BookingBottomSheet(p) {
               </View>
 
               <View style={styles.addOnsHeading}>
-                <View style={styles.addOnsPlus}>
-                  <Ionicons name="add" size={21} color={BLUE} />
+                <View style={[styles.addOnsPlus, dark && styles.darkIconSurface]}>
+                  <Ionicons name="add" size={21} color={dark ? DARK_ACCENT : BLUE} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.addOnsTitle, dark && styles.darkText]}>Choose More Add-Ons</Text>
@@ -381,8 +398,8 @@ export default function BookingBottomSheet(p) {
                 onPress={p.onToggleInsurancePlus}
                 activeOpacity={0.8}
               >
-                <View style={styles.addOnIcon}>
-                  <Ionicons name="shield-checkmark-outline" size={23} color={BLUE} />
+                <View style={[styles.addOnIcon, dark && styles.darkIconSurface]}>
+                  <Ionicons name="shield-checkmark-outline" size={23} color={dark ? DARK_ACCENT : BLUE} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.addOnTitle, dark && styles.darkText]}>Insurance Plus</Text>
@@ -400,8 +417,8 @@ export default function BookingBottomSheet(p) {
                 activeOpacity={0.8}
                 disabled={p.selectedService !== "Motorcycle"}
               >
-                <View style={styles.raincoatIcon}>
-                  <Ionicons name="bicycle-outline" size={22} color={BLUE} />
+                <View style={[styles.raincoatIcon, dark && styles.darkIconSurface]}>
+                  <Ionicons name="bicycle-outline" size={22} color={dark ? DARK_ACCENT : BLUE} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.addOnTitle, dark && styles.darkText]}>Rent-A-Raincoat</Text>
@@ -421,8 +438,8 @@ export default function BookingBottomSheet(p) {
 
               <View style={[styles.rainTipCard, dark && styles.darkInset]}>
                 <View style={styles.rainTipHeader}>
-                  <View style={styles.rainTipIcon}>
-                    <Ionicons name="umbrella-outline" size={23} color={BLUE} />
+                  <View style={[styles.rainTipIcon, dark && styles.darkIconSurface]}>
+                    <Ionicons name="umbrella-outline" size={23} color={dark ? DARK_ACCENT : BLUE} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.rainTipTitle, dark && styles.darkText]}>Add a Rain Tip</Text>
@@ -430,7 +447,7 @@ export default function BookingBottomSheet(p) {
                   </View>
                   {p.rainTip > 0 && (
                     <TouchableOpacity onPress={() => p.onSelectRainTip(0)}>
-                      <Text style={styles.clearTipText}>Remove</Text>
+                      <Text style={[styles.clearTipText, dark && styles.darkAccent]}>Remove</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -440,7 +457,12 @@ export default function BookingBottomSheet(p) {
                     return (
                       <TouchableOpacity
                         key={amount}
-                        style={[styles.tipOption, dark && styles.darkCard, selected && styles.tipOptionSelected]}
+                        style={[
+                      styles.tipOption,
+                      dark && styles.darkCard,
+                      selected && styles.tipOptionSelected,
+                      dark && selected && styles.darkTipOptionSelected,
+                    ]}
                         onPress={() => p.onSelectRainTip(selected ? 0 : amount)}
                         activeOpacity={0.8}
                       >
@@ -463,10 +485,10 @@ export default function BookingBottomSheet(p) {
                     <Ionicons
                       name={p.selectedService === "Car" ? "car-sport-outline" : "bicycle-outline"}
                       size={27}
-                      color={BLUE}
+                      color={dark ? DARK_ACCENT : BLUE}
                     />
                     <Text style={[styles.fareServiceText, dark && styles.darkText]}>{p.selectedService}</Text>
-                    <Ionicons name="chevron-forward" size={17} color={BLUE} />
+                    <Ionicons name="chevron-forward" size={17} color={dark ? DARK_ACCENT : BLUE} />
                   </TouchableOpacity>
                   <Text style={[styles.fareAmount, dark && styles.darkText]}>
                     {p.distance > 0 && !p.routeError
@@ -509,7 +531,7 @@ export default function BookingBottomSheet(p) {
               </View>
 
               <TouchableOpacity
-                style={[styles.bookButton, !canBook && styles.bookButtonDisabled]}
+                style={[styles.bookButton, dark && styles.darkBookButton, !canBook && styles.bookButtonDisabled]}
                 onPress={p.onConfirmBooking}
                 disabled={!canBook}
                 activeOpacity={0.85}
@@ -554,12 +576,12 @@ export default function BookingBottomSheet(p) {
                     setActiveModal(null);
                   }}
                 >
-                  <Ionicons name="cash-outline" size={22} color={BLUE} />
+                  <Ionicons name="cash-outline" size={22} color={dark ? DARK_ACCENT : BLUE} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.modalOptionTitle, dark && styles.darkText]}>Cash</Text>
                     <Text style={[styles.modalOptionSubtitle, dark && styles.darkMuted]}>Pay the driver after the ride</Text>
                   </View>
-                  <Ionicons name="checkmark-circle" size={21} color={BLUE} />
+                  <Ionicons name="checkmark-circle" size={21} color={dark ? DARK_ACCENT : BLUE} />
                 </TouchableOpacity>
                 <View style={[styles.paymentChoiceDisabled, dark && styles.darkPaymentChoiceDisabled]}>
                   <Ionicons name="card-outline" size={22} color="#A3ADB8" />
@@ -604,7 +626,7 @@ export default function BookingBottomSheet(p) {
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity
-                    style={styles.modalPrimaryButton}
+                    style={[styles.modalPrimaryButton, dark && styles.darkModalPrimaryButton]}
                     onPress={p.onApplyPromo}
                     disabled={p.isApplyingPromo}
                     activeOpacity={0.85}
@@ -636,7 +658,7 @@ export default function BookingBottomSheet(p) {
                 />
                 <Text style={[styles.notesCount, dark && styles.darkMuted]}>{(p.tripNotes || "").length}/250</Text>
                 <TouchableOpacity
-                  style={styles.modalPrimaryButton}
+                  style={[styles.modalPrimaryButton, dark && styles.darkModalPrimaryButton]}
                   onPress={() => setActiveModal(null)}
                   activeOpacity={0.85}
                 >
@@ -672,23 +694,32 @@ const styles = StyleSheet.create({
     zIndex: 20,
     overflow: "hidden",
   },
-  darkText: { color: "#f8fafc" },
-  darkMuted: { color: "#9caec2" },
-  darkDiscount: { color: "#86efac" },
-  darkError: { color: "#fca5a5" },
-  darkModalCard: { backgroundColor: "#111c2e", borderColor: "#2b3a4f", borderTopWidth: 1 },
-  darkModalClose: { backgroundColor: "#1e293b" },
-  darkPaymentChoiceSelected: { backgroundColor: "#172b40", borderColor: "#38bdf8" },
-  darkPaymentChoiceDisabled: { backgroundColor: "#172338", borderColor: "#334155" },
-  darkModalInput: { backgroundColor: "#172338", borderColor: "#475569", color: "#f8fafc" },
-  darkModalSecondaryButton: { backgroundColor: "#172338", borderColor: "#475569" },
-  darkPromoSuccess: { color: "#86efac" },
-  darkPromoError: { color: "#fca5a5" },
-  darkSheet: { backgroundColor: "#111c2e", borderColor: "#2b3a4f" },
-  darkScroll: { backgroundColor: "#111c2e" },
-  darkCard: { backgroundColor: "#172338", borderColor: "#2b3a4f" },
-  darkInset: { backgroundColor: "#1e293b" },
-  darkDivider: { borderTopColor: "#2b3a4f" },
+  darkText: { color: "#E2E8ED" },
+  darkMuted: { color: "#A1ADB9" },
+  darkAccent: { color: "#8AB3C7" },
+  darkDiscount: { color: "#9BCBA7" },
+  darkError: { color: "#DFA6A6" },
+  darkModalCard: { backgroundColor: "#202B36", borderColor: "#3A4653", borderTopWidth: 1 },
+  darkModalClose: { backgroundColor: "#303C48" },
+  darkPaymentChoiceSelected: { backgroundColor: "#293D49", borderColor: "#719FB7" },
+  darkPaymentChoiceDisabled: { backgroundColor: "#242F39", borderColor: "#3A4653" },
+  darkModalInput: { backgroundColor: "#26323E", borderColor: "#45525F", color: "#E2E8ED" },
+  darkModalSecondaryButton: { backgroundColor: "#26323E", borderColor: "#45525F" },
+  darkModalPrimaryButton: { backgroundColor: "#4A819B" },
+  darkPromoSuccess: { color: "#9BCBA7" },
+  darkPromoError: { color: "#DFA6A6" },
+  darkSheet: { backgroundColor: "#151C24", borderColor: "#3A4653" },
+  darkScroll: { backgroundColor: "#151C24" },
+  darkCard: { backgroundColor: "#222D38", borderColor: "#3A4653" },
+  darkServiceCard: { backgroundColor: "#293641", borderColor: "#3A4653", borderWidth: 1 },
+  darkServiceIcon: { backgroundColor: "#354450" },
+  darkIconSurface: { backgroundColor: "#354450", borderColor: "#45525F" },
+  darkMapAction: { backgroundColor: "#2B3945" },
+  darkMapActionSecondary: { backgroundColor: "#222D38", borderColor: "#45525F" },
+  darkTipOptionSelected: { backgroundColor: "#4A819B", borderColor: "#4A819B" },
+  darkBookButton: { backgroundColor: "#4A819B" },
+  darkInset: { backgroundColor: "#2A3540" },
+  darkDivider: { borderTopColor: "#3A4653" },
   dragArea: { paddingHorizontal: 20 },
   handle: { width: 44, height: 5, borderRadius: 5, backgroundColor: "#CBD5E1", alignSelf: "center", marginBottom: 13 },
   serviceHeading: {
