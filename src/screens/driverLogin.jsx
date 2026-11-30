@@ -46,7 +46,7 @@ export default function DriverLoginScreen() {
       [
         {
           text: "OK",
-          onPress: () => router.replace("/driverHome"),
+          onPress: () => router.replace("/(tabs)/driverHome"),
         },
       ]
     );
