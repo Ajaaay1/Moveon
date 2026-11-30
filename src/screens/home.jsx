@@ -19,6 +19,7 @@ export default function HomeScreen() {
   const [selectedService, setSelectedService] = useState("Motorcycle");
   const [recentTrips, setRecentTrips] = useState([]);
   const [searchFocusRequest, setSearchFocusRequest] = useState(0);
+  const [searchOnMapActive, setSearchOnMapActive] = useState(false);
   const { currentUser, authLoading, activeBooking, createBooking, clearBooking, submitRiderRating, theme } = useContext(AuthContext);
 
   useEffect(() => {
@@ -60,7 +61,7 @@ export default function HomeScreen() {
 
   const ride = usePassengerBooking({
     mapRef, params, currentUser, activeBooking, createBooking, clearBooking,
-    submitRiderRating, selectedService, setBookingStep,
+    submitRiderRating, selectedService, setBookingStep, setSearchOnMapActive,
   });
 
 
@@ -89,6 +90,7 @@ export default function HomeScreen() {
           disabled={false}
           searchTarget={ride.searchTarget}
           focusRequest={searchFocusRequest}
+          onCancel={() => setSearchOnMapActive(false)}
           onTargetChange={(target) => {
             ride.setSearchTarget(target);
             ride.setSearchQuery("");
@@ -106,6 +108,7 @@ export default function HomeScreen() {
             hasPickup={!!ride.currentLocation}
             hasDestination={!!ride.destination}
             selectionTarget={ride.selectionTarget}
+            searchOnMapActive={searchOnMapActive}
             distance={ride.distance}
             estimatedFare={ride.estimatedFare}
             totalFare={ride.totalFare}
@@ -149,8 +152,9 @@ export default function HomeScreen() {
             }}
             onSelectLocation={ride.handleSelectLocation}
             onSearchLocation={(target) => {
-              ride.handleSelectLocation(target);
+              ride.setSearchTarget(target);
               ride.setSearchQuery("");
+              setSearchOnMapActive(true);
               setSearchFocusRequest((value) => value + 1);
             }}
             onUseCurrentLocation={ride.handleUseCurrentLocation}
