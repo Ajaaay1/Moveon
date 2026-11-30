@@ -11,19 +11,64 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 
 const BLUE = "#0284C7";
-const PALE_BLUE = "#E0F2FE";
-const DARK_TEXT = "#0F172A";
-const MUTED_TEXT = "#475569";
+const PALE_BLUE = "#E4F5FC";
+const TEXT = "#101827";
+const MUTED = "#778391";
+const BORDER = "#E5EAF0";
 
-function ActionButton({ icon, label, onPress, loading, theme, secondary }) {
+function ServiceCard({ icon, title, detail, onPress }) {
+  return (
+    <TouchableOpacity style={styles.serviceCard} onPress={onPress} activeOpacity={0.82}>
+      <View style={styles.serviceIcon}>
+        <Ionicons name={icon} size={45} color={BLUE} />
+      </View>
+      <Text style={styles.serviceName}>{title}</Text>
+      <Text style={styles.serviceDetail}>{detail}</Text>
+    </TouchableOpacity>
+  );
+}
+
+function RecentTripCard({ trip, onRebook }) {
+  return (
+    <View style={styles.recentTripCard}>
+      <View style={styles.recentTripHeader}>
+        <View style={styles.recentTripService}>
+          <View style={styles.recentTripIcon}>
+            <Ionicons
+              name={trip.service === "Car" ? "car-sport-outline" : "bicycle-outline"}
+              size={22}
+              color={BLUE}
+            />
+          </View>
+          <Text style={styles.recentTripServiceText}>{trip.service || "Motorcycle"}</Text>
+        </View>
+        <TouchableOpacity style={styles.rebookButton} onPress={() => onRebook(trip)} activeOpacity={0.8}>
+          <Text style={styles.rebookText}>Rebook</Text>
+          <Ionicons name="arrow-forward" size={15} color={BLUE} />
+        </TouchableOpacity>
+      </View>
+      <View style={styles.recentTripLocations}>
+        <View style={styles.recentTripLine}>
+          <View style={styles.recentPickupDot} />
+          <Text style={styles.recentTripAddress} numberOfLines={1}>
+            {trip.pickup || "Pickup location"}
+          </Text>
+        </View>
+        <View style={styles.recentTripLine}>
+          <View style={styles.recentDropDot} />
+          <Text style={styles.recentTripAddress} numberOfLines={1}>
+            {trip.destination || "Drop-off location"}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function MapAction({ icon, label, onPress, secondary, loading }) {
   return (
     <TouchableOpacity
-      style={[
-        styles.actionButton,
-        secondary
-          ? { backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1 }
-          : { backgroundColor: theme.accentSoft || PALE_BLUE, borderColor: theme.accentSoft || PALE_BLUE, borderWidth: 1 },
-      ]}
+      style={[styles.mapAction, secondary && styles.mapActionSecondary]}
       onPress={onPress}
       disabled={loading}
       activeOpacity={0.78}
@@ -31,27 +76,19 @@ function ActionButton({ icon, label, onPress, loading, theme, secondary }) {
       {loading ? (
         <ActivityIndicator size="small" color={BLUE} />
       ) : (
-        <Ionicons name={icon} size={16} color={BLUE} />
+        <Ionicons name={icon} size={15} color={BLUE} />
       )}
-      <Text style={[styles.actionText, { color: secondary ? theme.text : DARK_TEXT }]}>
-        {label}
-      </Text>
+      <Text style={styles.mapActionText}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
-function ServiceCard({ icon, title, description, onPress }) {
+function ComingSoonAction({ icon, label }) {
   return (
-    <TouchableOpacity style={styles.serviceCard} onPress={onPress} activeOpacity={0.82}>
-      <View style={styles.serviceIcon}>
-        <Ionicons name={icon} size={40} color={BLUE} />
-      </View>
-      <Text style={styles.serviceName}>{title}</Text>
-      <Text style={styles.serviceDescription}>{description}</Text>
-      <View style={styles.serviceArrow}>
-        <Ionicons name="arrow-forward" size={15} color={BLUE} />
-      </View>
-    </TouchableOpacity>
+    <View style={styles.paymentActionDisabled}>
+      <Ionicons name={icon} size={18} color="#9AA6B2" />
+      <Text style={styles.paymentActionDisabledText}>{label}</Text>
+    </View>
   );
 }
 
@@ -80,241 +117,254 @@ export default function BookingBottomSheet(p) {
     <View
       style={[
         styles.sheet,
-        {
-          backgroundColor: p.theme.surface,
-          borderColor: p.theme.border,
-          maxHeight: p.sheetExpanded ? "88%" : 116,
-        },
+        { maxHeight: p.sheetExpanded ? "89%" : 112 },
       ]}
     >
       <View {...pan.panHandlers} style={styles.dragArea}>
-        <View style={[styles.handle, { backgroundColor: p.theme.muted + "70" }]} />
-        <TouchableOpacity
-          style={styles.heading}
-          activeOpacity={0.85}
-          onPress={() => p.onToggleExpanded(!p.sheetExpanded)}
-        >
-          <View style={styles.headingCopy}>
-            <Text style={styles.eyebrow}>MOVEON • PASSENGER</Text>
-            <Text style={[styles.title, { color: p.theme.text }]}>
-              {p.sheetExpanded
-                ? p.bookingStep === "service"
-                  ? "Hi! Asa ta padulong?"
-                  : "Book a ride"
-                : "Choose a ride"}
-            </Text>
-            {!p.sheetExpanded && (
-              <Text style={[styles.headingSubtitle, { color: p.theme.muted }]}>
-                Select your service and set your trip
-              </Text>
-            )}
+        <View style={styles.handle} />
+        {p.bookingStep === "service" ? (
+          <View style={styles.serviceHeading}>
+            <Text style={styles.serviceHeadingTitle}>Hi! Anong trip natin?</Text>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => p.onToggleExpanded(false)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="close" size={25} color={TEXT} />
+            </TouchableOpacity>
           </View>
-          <View style={styles.expandButton}>
-            <Ionicons
-              name={p.sheetExpanded ? "chevron-down" : "chevron-up"}
-              size={22}
-              color={BLUE}
-            />
+        ) : (
+          <View style={styles.bookingHeading}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.eyebrow}>MOVEON • PASSENGER</Text>
+              <Text style={styles.bookingTitle}>Book a ride</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.closeButton}
+              onPress={() => p.onToggleExpanded(false)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="chevron-down" size={22} color={BLUE} />
+            </TouchableOpacity>
           </View>
-        </TouchableOpacity>
+        )}
       </View>
 
-      {p.sheetExpanded && (
+      {!p.sheetExpanded ? (
+        <TouchableOpacity
+          style={styles.collapsedRow}
+          onPress={() => p.onToggleExpanded(true)}
+          activeOpacity={0.85}
+        >
+          <View style={{ flex: 1 }}>
+            <Text style={styles.collapsedTitle}>Choose a ride</Text>
+            <Text style={styles.collapsedSubtitle}>Select service and set your trip</Text>
+          </View>
+          <View style={styles.collapsedArrow}>
+            <Ionicons name="chevron-up" size={21} color={BLUE} />
+          </View>
+        </TouchableOpacity>
+      ) : (
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          nestedScrollEnabled
           bounces={false}
         >
           {p.bookingStep === "service" ? (
             <>
               <View style={styles.sectionHeading}>
-                <Text style={[styles.sectionTitle, { color: p.theme.text }]}>
-                  Select a service type
-                </Text>
-                <Text style={[styles.sectionSubtitle, { color: p.theme.muted }]}>
-                  Choose the ride that fits your trip.
-                </Text>
+                <Text style={styles.sectionTitle}>Select a service type</Text>
               </View>
-
               <View style={styles.serviceGrid}>
                 <ServiceCard
                   icon="bicycle-outline"
                   title="Motorcycle"
-                  description="Quick solo rides"
+                  detail="Quick solo rides"
                   onPress={() => p.onSelectService("Motorcycle")}
                 />
                 <ServiceCard
                   icon="car-sport-outline"
                   title="Car"
-                  description="More room to ride"
+                  detail="More room to ride"
                   onPress={() => p.onSelectService("Car")}
                 />
               </View>
 
-              <View style={[styles.infoStrip, { backgroundColor: p.theme.surfaceMuted }]}>
-                <Ionicons name="shield-checkmark-outline" size={17} color={BLUE} />
-                <Text style={[styles.infoText, { color: p.theme.muted }]}>
-                  Choose a service to continue to pickup and drop-off.
-                </Text>
+              <View style={styles.recentHeading}>
+                <Text style={styles.recentTitle}>Rebook a recent trip</Text>
               </View>
+              {p.recentTrips?.length ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.recentTripsRow}
+                  nestedScrollEnabled
+                >
+                  {p.recentTrips.map((trip) => (
+                    <RecentTripCard key={trip.id} trip={trip} onRebook={p.onRebookTrip} />
+                  ))}
+                </ScrollView>
+              ) : (
+                <View style={styles.emptyRecent}>
+                  <Ionicons name="time-outline" size={19} color="#93A0AD" />
+                  <Text style={styles.emptyRecentText}>Your completed trips will appear here.</Text>
+                </View>
+              )}
             </>
           ) : (
             <>
-              <View style={styles.tripHeading}>
-                <View style={styles.headingCopy}>
-                  <Text style={[styles.sectionTitle, { color: p.theme.text }]}>
-                    Set your trip locations
-                  </Text>
-                  <Text style={[styles.sectionSubtitle, { color: p.theme.muted }]}>
-                    Search an address or pin both points on the map.
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.changeRideButton}
-                  onPress={p.onBackToServices}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons name="swap-horizontal" size={14} color={BLUE} />
-                  <Text style={styles.changeRideText}>Change ride</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View
-                style={[
-                  styles.tripCard,
-                  { backgroundColor: p.theme.surface, borderColor: p.theme.border },
-                ]}
-              >
-                <View style={styles.tripLocationRow}>
-                  <View style={styles.markerColumn}>
+              <View style={styles.locationCard}>
+                <View style={styles.locationRow}>
+                  <View style={styles.locationMarkerColumn}>
                     <View style={styles.pickupMarker} />
-                    <View style={[styles.markerLine, { backgroundColor: p.theme.border }]} />
+                    <View style={styles.locationDottedLine}>
+                      <View /><View /><View />
+                    </View>
                   </View>
                   <View style={styles.locationCopy}>
-                    <Text style={styles.pickupLabel}>PICKUP</Text>
-                    <Text style={[styles.locationValue, { color: p.theme.text }]} numberOfLines={2}>
-                      {p.pickupText || "Choose your pickup point"}
+                    <View style={styles.locationTitleRow}>
+                      <Text style={styles.pickupLabel}>Pickup</Text>
+                      <Text style={styles.locationTitle} numberOfLines={1}>
+                        {p.pickupText || "Choose pickup location"}
+                      </Text>
+                    </View>
+                    <Text style={styles.locationAddress} numberOfLines={2}>
+                      {p.pickupText || "Search or pin your pickup location"}
                     </Text>
-                    <View style={styles.actionRow}>
-                      <ActionButton
+                    <View style={styles.mapActionsRow}>
+                      <MapAction
                         icon="navigate-outline"
                         label="Use current location"
                         onPress={p.onUseCurrentLocation}
-                        loading={p.isGettingCurrentLocation}
-                        theme={p.theme}
                         secondary
+                        loading={p.isGettingCurrentLocation}
                       />
-                      <ActionButton
+                      <MapAction
                         icon="map-outline"
                         label="Pin on map"
                         onPress={() => p.onSelectLocation("pickup")}
-                        theme={p.theme}
-                      />
-                    </View>
-                  </View>
-                </View>
-
-                <View style={[styles.tripDivider, { backgroundColor: p.theme.border }]} />
-
-                <View style={styles.tripLocationRow}>
-                  <View style={styles.markerColumn}>
-                    <View style={styles.dropoffMarker} />
-                  </View>
-                  <View style={styles.locationCopy}>
-                    <Text style={styles.dropoffLabel}>DROP-OFF</Text>
-                    <Text style={[styles.locationValue, { color: p.theme.text }]} numberOfLines={2}>
-                      {p.destinationText || "Search or pin your destination"}
-                    </Text>
-                    <View style={styles.actionRow}>
-                      <ActionButton
-                        icon="map-outline"
-                        label="Pin on map"
-                        onPress={() => p.onSelectLocation("destination")}
-                        theme={p.theme}
                       />
                     </View>
                   </View>
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.swapLocations, { borderTopColor: p.theme.border }]}
+                  style={styles.swapButton}
                   onPress={p.onSwapLocations}
                   disabled={!p.hasPickup || !p.hasDestination}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="swap-vertical" size={17} color={BLUE} />
-                  <Text style={styles.swapText}>Swap pickup and drop-off</Text>
+                  <Ionicons name="swap-vertical" size={20} color={BLUE} />
                 </TouchableOpacity>
-              </View>
 
-              <View style={[styles.paymentCard, { backgroundColor: p.theme.surfaceMuted }]}>
-                <View style={styles.paymentIcon}>
-                  <Ionicons name="cash-outline" size={19} color={BLUE} />
-                </View>
-                <View style={styles.paymentCopy}>
-                  <Text style={[styles.paymentTitle, { color: p.theme.text }]}>
-                    Cash
-                  </Text>
-                  <Text style={[styles.paymentSubtitle, { color: p.theme.muted }]}>
-                    Pay the driver after the ride.
-                  </Text>
-                </View>
-                <View style={styles.paymentSelected}>
-                  <Ionicons name="checkmark-circle" size={19} color={BLUE} />
-                  <Text style={styles.paymentSelectedText}>Selected</Text>
-                </View>
-              </View>
-
-              <View style={[styles.fareCard, { borderColor: p.theme.border, backgroundColor: p.theme.surface }]}>
-                <View style={styles.fareHeader}>
-                  <View style={styles.headingCopy}>
-                    <Text style={[styles.fareLabel, { color: p.theme.muted }]}>
-                      ESTIMATED FARE
-                    </Text>
-                    <Text style={[styles.fareSubLabel, { color: p.theme.muted }]}>
-                      {p.distance > 0
-                        ? p.distance.toFixed(2) + " km road distance"
-                        : "Calculated from the selected route"}
-                    </Text>
+                <View style={styles.dropoffRow}>
+                  <View style={styles.locationMarkerColumn}>
+                    <View style={styles.dropoffMarker} />
                   </View>
-                  <Text style={[styles.fareAmount, { color: p.theme.text }]}>
+                  <View style={styles.locationCopy}>
+                    <View style={styles.locationTitleRow}>
+                      <Text style={styles.dropoffLabel}>Dropoff</Text>
+                      <Text style={styles.locationTitle} numberOfLines={1}>
+                        {p.destinationText || "Search or pin your destination"}
+                      </Text>
+                    </View>
+                    <Text style={styles.locationAddress} numberOfLines={2}>
+                      {p.destinationText || "Choose your drop-off location"}
+                    </Text>
+                    <View style={styles.mapActionsRow}>
+                      <MapAction
+                        icon="map-outline"
+                        label="Pin on map"
+                        onPress={() => p.onSelectLocation("destination")}
+                      />
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.paymentRow}>
+                  <View style={styles.paymentAction}>
+                    <Ionicons name="cash" size={19} color={BLUE} />
+                    <Text style={styles.paymentActionText}>Cash</Text>
+                  </View>
+                  <View style={styles.paymentDivider} />
+                  <ComingSoonAction icon="ticket-outline" label="Promo" />
+                  <View style={styles.paymentDivider} />
+                  <ComingSoonAction icon="document-text-outline" label="Notes" />
+                </View>
+              </View>
+
+              <View style={styles.addOnsHeading}>
+                <View style={styles.addOnsPlus}>
+                  <Ionicons name="add" size={21} color={BLUE} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.addOnsTitle}>Choose More Add-Ons</Text>
+                  <Text style={styles.addOnsSubTitle}>Optional extras</Text>
+                </View>
+                <Text style={styles.comingSoonText}>Coming soon</Text>
+              </View>
+              <View style={styles.addOnCard}>
+                <View style={styles.addOnIcon}>
+                  <Ionicons name="shield-checkmark-outline" size={23} color={BLUE} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.addOnTitle}>Insurance Plus</Text>
+                  <Text style={styles.addOnSubtitle}>Optional ride protection</Text>
+                </View>
+                <Ionicons name="lock-closed-outline" size={16} color="#9AA6B2" />
+              </View>
+
+              <View style={styles.rainTipCard}>
+                <View style={styles.rainTipHeader}>
+                  <View style={styles.rainTipIcon}>
+                    <Ionicons name="umbrella-outline" size={23} color={BLUE} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rainTipTitle}>Add a Rain Tip</Text>
+                    <Text style={styles.rainTipSubtitle}>Help your rider get to you faster</Text>
+                  </View>
+                  <Text style={styles.comingSoonText}>Coming soon</Text>
+                </View>
+                <View style={styles.tipOptions}>
+                  {["₱20", "₱30", "₱50", "₱100"].map((amount) => (
+                    <View key={amount} style={styles.tipOptionDisabled}>
+                      <Text style={styles.tipOptionText}>{amount}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+
+              <View style={styles.fareSummary}>
+                <View style={styles.fareServiceRow}>
+                  <View style={styles.fareServiceName}>
+                    <Ionicons
+                      name={p.selectedService === "Car" ? "car-sport-outline" : "bicycle-outline"}
+                      size={27}
+                      color={BLUE}
+                    />
+                    <Text style={styles.fareServiceText}>{p.selectedService}</Text>
+                    <Ionicons name="chevron-forward" size={17} color={BLUE} />
+                  </View>
+                  <Text style={styles.fareAmount}>
                     {p.distance > 0 && !p.routeError
                       ? "₱" + p.estimatedFare.toFixed(2)
                       : "—"}
                   </Text>
                 </View>
-
-                <View style={[styles.fareDivider, { backgroundColor: p.theme.border }]} />
-                <View style={styles.fareBreakdownRow}>
-                  <Text style={[styles.fareBreakdownText, { color: p.theme.muted }]}>
-                    Base fare
+                <View style={styles.fareMetaRow}>
+                  <Text style={styles.fareMetaText}>
+                    {p.isCalculatingRoute
+                      ? "Calculating road route..."
+                      : p.distance > 0
+                        ? p.distance.toFixed(2) + " km • Cash payment after ride"
+                        : "Pin both locations to calculate fare"}
                   </Text>
-                  <Text style={[styles.fareBreakdownValue, { color: p.theme.text }]}>
-                    ₱50.00
-                  </Text>
+                  <Text style={styles.fareRate}>₱50 base + ₱25/km</Text>
                 </View>
-                <View style={styles.fareBreakdownRow}>
-                  <Text style={[styles.fareBreakdownText, { color: p.theme.muted }]}>
-                    Road distance rate
-                  </Text>
-                  <Text style={[styles.fareBreakdownValue, { color: p.theme.text }]}>
-                    ₱25 / km
-                  </Text>
-                </View>
-
-                {p.isCalculatingRoute && (
-                  <View style={styles.routeStatus}>
-                    <ActivityIndicator size="small" color={BLUE} />
-                    <Text style={[styles.routeStatusText, { color: p.theme.muted }]}>
-                      Calculating road route...
-                    </Text>
-                  </View>
-                )}
-                {!!p.routeError && (
-                  <Text style={styles.routeError}>{p.routeError}</Text>
-                )}
+                {!!p.routeError && <Text style={styles.routeError}>{p.routeError}</Text>}
               </View>
 
               <TouchableOpacity
@@ -326,12 +376,7 @@ export default function BookingBottomSheet(p) {
                 {p.isSubmitting ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <>
-                    <Text style={styles.bookButtonText}>
-                      Book {p.selectedService}
-                    </Text>
-                    <Ionicons name="arrow-forward" size={19} color="#FFFFFF" />
-                  </>
+                  <Text style={styles.bookButtonText}>Book</Text>
                 )}
               </TouchableOpacity>
             </>
@@ -348,187 +393,128 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 27,
+    borderTopRightRadius: 27,
     borderTopWidth: 1,
+    borderColor: BORDER,
     paddingTop: 8,
     paddingBottom: 12,
-    elevation: 20,
+    elevation: 22,
     shadowColor: "#000000",
-    shadowOpacity: 0.16,
-    shadowRadius: 18,
+    shadowOpacity: 0.15,
+    shadowRadius: 17,
     shadowOffset: { width: 0, height: -5 },
     zIndex: 20,
     overflow: "hidden",
   },
-  dragArea: { paddingHorizontal: 20, paddingBottom: 12 },
-  handle: { width: 44, height: 5, borderRadius: 5, alignSelf: "center", marginBottom: 10 },
-  heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  headingCopy: { flex: 1, minWidth: 0 },
-  eyebrow: { fontSize: 9, fontWeight: "900", letterSpacing: 1.1, color: BLUE },
-  title: { fontSize: 21, fontWeight: "900", marginTop: 3 },
-  headingSubtitle: { fontSize: 11, marginTop: 3 },
-  expandButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: PALE_BLUE,
+  dragArea: { paddingHorizontal: 20 },
+  handle: { width: 44, height: 5, borderRadius: 5, backgroundColor: "#CBD5E1", alignSelf: "center", marginBottom: 13 },
+  serviceHeading: {
+    minHeight: 55,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    marginLeft: 12,
+    justifyContent: "space-between",
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#E8EDF2",
   },
+  serviceHeadingTitle: { color: TEXT, fontSize: 24, fontWeight: "900", letterSpacing: -0.5 },
+  closeButton: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
+  bookingHeading: { minHeight: 47, flexDirection: "row", alignItems: "center", paddingBottom: 11 },
+  eyebrow: { color: BLUE, fontSize: 9, fontWeight: "900", letterSpacing: 1 },
+  bookingTitle: { color: TEXT, fontSize: 20, fontWeight: "900", marginTop: 3 },
+  collapsedRow: { flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingBottom: 10 },
+  collapsedTitle: { color: TEXT, fontSize: 18, fontWeight: "900" },
+  collapsedSubtitle: { color: MUTED, fontSize: 10, marginTop: 3 },
+  collapsedArrow: { width: 39, height: 39, borderRadius: 20, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
   scroll: { flexGrow: 0 },
-  content: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 22 },
-  sectionHeading: { marginBottom: 4 },
-  sectionTitle: { fontSize: 17, fontWeight: "900" },
-  sectionSubtitle: { fontSize: 11, lineHeight: 16, marginTop: 4 },
-  serviceGrid: { flexDirection: "row", gap: 12, marginTop: 15 },
+  content: { paddingHorizontal: 18, paddingTop: 15, paddingBottom: 22 },
+  sectionHeading: { marginBottom: 12 },
+  sectionTitle: { color: MUTED, fontSize: 15, fontWeight: "800" },
+  serviceGrid: { flexDirection: "row", gap: 12 },
   serviceCard: {
     flex: 1,
-    minHeight: 184,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: "#C5E8F8",
+    minHeight: 168,
+    borderRadius: 21,
     backgroundColor: PALE_BLUE,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 16,
+    padding: 12,
   },
-  serviceIcon: {
-    width: 76,
-    height: 76,
-    borderRadius: 24,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  serviceName: { color: DARK_TEXT, fontSize: 15, fontWeight: "900" },
-  serviceDescription: { color: MUTED_TEXT, fontSize: 10, marginTop: 4 },
-  serviceArrow: {
-    position: "absolute",
-    right: 12,
-    bottom: 12,
-    width: 25,
-    height: 25,
-    borderRadius: 13,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  infoStrip: {
-    minHeight: 42,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    borderRadius: 13,
-    marginTop: 14,
-  },
-  infoText: { flex: 1, fontSize: 10, lineHeight: 15 },
-  tripHeading: { flexDirection: "row", alignItems: "center", marginBottom: 13 },
-  changeRideButton: {
-    minHeight: 34,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    backgroundColor: PALE_BLUE,
-    marginLeft: 8,
-  },
-  changeRideText: { color: BLUE, fontSize: 10, fontWeight: "900" },
-  tripCard: { borderWidth: 1, borderRadius: 20, padding: 14 },
-  tripLocationRow: { flexDirection: "row", alignItems: "flex-start", gap: 11 },
-  markerColumn: { width: 15, alignItems: "center", paddingTop: 3 },
-  pickupMarker: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 3,
-    borderColor: BLUE,
-    backgroundColor: "#FFFFFF",
-  },
-  dropoffMarker: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: "#E87936",
-    borderWidth: 2,
-    borderColor: "#FFFFFF",
-  },
-  markerLine: { width: 2, height: 38, marginTop: 5 },
-  locationCopy: { flex: 1, minWidth: 0 },
-  pickupLabel: { color: BLUE, fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginBottom: 4 },
-  dropoffLabel: { color: "#E87936", fontSize: 10, fontWeight: "900", letterSpacing: 0.8, marginBottom: 4 },
-  locationValue: { fontSize: 13, lineHeight: 18, fontWeight: "800" },
-  actionRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 10 },
-  actionButton: {
-    minHeight: 36,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 10,
-    borderRadius: 11,
-  },
-  actionText: { fontSize: 10, fontWeight: "800" },
-  tripDivider: { height: 1, marginVertical: 13, marginLeft: 26 },
-  swapLocations: {
-    minHeight: 40,
-    borderTopWidth: 1,
-    marginTop: 13,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7,
-  },
-  swapText: { color: BLUE, fontSize: 11, fontWeight: "900" },
-  paymentCard: {
-    minHeight: 68,
-    borderRadius: 16,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    marginTop: 12,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  paymentIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: PALE_BLUE,
-  },
-  paymentCopy: { flex: 1, marginLeft: 10 },
-  paymentTitle: { fontSize: 13, fontWeight: "900" },
-  paymentSubtitle: { fontSize: 10, marginTop: 3 },
-  paymentSelected: { flexDirection: "row", alignItems: "center", gap: 4 },
-  paymentSelectedText: { color: BLUE, fontSize: 9, fontWeight: "800" },
-  fareCard: { borderWidth: 1, borderRadius: 17, padding: 14, marginTop: 12 },
-  fareHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  fareLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 0.9 },
-  fareSubLabel: { fontSize: 10, marginTop: 4 },
-  fareAmount: { fontSize: 25, fontWeight: "900", marginLeft: 8 },
-  fareDivider: { height: 1, marginVertical: 11 },
-  fareBreakdownRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 },
-  fareBreakdownText: { fontSize: 10 },
-  fareBreakdownValue: { fontSize: 10, fontWeight: "800" },
-  routeStatus: { flexDirection: "row", alignItems: "center", gap: 7, marginTop: 10 },
-  routeStatusText: { fontSize: 10 },
-  routeError: { color: "#E05252", fontSize: 10, lineHeight: 15, marginTop: 9 },
-  bookButton: {
-    minHeight: 52,
-    borderRadius: 16,
-    backgroundColor: BLUE,
-    marginTop: 13,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-  },
-  bookButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
+  serviceIcon: { width: 72, height: 72, borderRadius: 22, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", marginBottom: 10 },
+  serviceName: { color: TEXT, fontSize: 15, fontWeight: "900" },
+  serviceDetail: { color: MUTED, fontSize: 10, marginTop: 4 },
+  recentHeading: { marginTop: 24, marginBottom: 12 },
+  recentTitle: { color: MUTED, fontSize: 15, fontWeight: "800" },
+  recentTripsRow: { gap: 12, paddingBottom: 3 },
+  recentTripCard: { width: 285, borderRadius: 18, borderWidth: 1, borderColor: BORDER, backgroundColor: "#FFFFFF", overflow: "hidden" },
+  recentTripHeader: { minHeight: 62, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: 1, borderBottomColor: BORDER },
+  recentTripService: { flexDirection: "row", alignItems: "center", gap: 9 },
+  recentTripIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
+  recentTripServiceText: { color: TEXT, fontSize: 13, fontWeight: "900" },
+  rebookButton: { flexDirection: "row", alignItems: "center", gap: 5 },
+  rebookText: { color: BLUE, fontSize: 12, fontWeight: "900" },
+  recentTripLocations: { padding: 13, backgroundColor: "#F5FAFD", gap: 13 },
+  recentTripLine: { flexDirection: "row", alignItems: "center", gap: 10 },
+  recentPickupDot: { width: 13, height: 13, borderRadius: 7, borderWidth: 3, borderColor: BLUE, backgroundColor: "#FFFFFF" },
+  recentDropDot: { width: 13, height: 13, borderRadius: 7, backgroundColor: "#E87936" },
+  recentTripAddress: { flex: 1, color: TEXT, fontSize: 11, fontWeight: "700" },
+  emptyRecent: { minHeight: 58, borderRadius: 14, backgroundColor: "#F5F8FA", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  emptyRecentText: { color: MUTED, fontSize: 11 },
+  locationCard: { borderRadius: 19, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: BORDER, padding: 15, paddingBottom: 0, elevation: 4, shadowColor: "#000", shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 3 } },
+  locationRow: { flexDirection: "row", alignItems: "flex-start", minHeight: 92 },
+  locationMarkerColumn: { width: 22, alignItems: "center", paddingTop: 5 },
+  pickupMarker: { width: 16, height: 16, borderRadius: 9, borderWidth: 4, borderColor: BLUE, backgroundColor: "#FFFFFF" },
+  locationDottedLine: { height: 31, justifyContent: "space-between", alignItems: "center", paddingVertical: 3 },
+  locationDottedLine: { height: 29, alignItems: "center", justifyContent: "space-between", paddingVertical: 2 },
+  locationDottedLineDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: "#AAB5C0" },
+  locationCopy: { flex: 1, minWidth: 0, paddingRight: 4 },
+  locationTitleRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 },
+  pickupLabel: { color: BLUE, fontSize: 12, fontWeight: "900" },
+  dropoffLabel: { color: "#E87936", fontSize: 12, fontWeight: "900" },
+  locationTitle: { color: TEXT, fontSize: 13, fontWeight: "900", flexShrink: 1 },
+  locationAddress: { color: MUTED, fontSize: 11, lineHeight: 16, marginTop: 4 },
+  mapActionsRow: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 8, marginBottom: 12 },
+  mapAction: { minHeight: 31, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingHorizontal: 9, borderRadius: 10, backgroundColor: PALE_BLUE },
+  mapActionSecondary: { backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: BORDER },
+  mapActionText: { color: TEXT, fontSize: 9, fontWeight: "800" },
+  swapButton: { position: "absolute", right: 9, top: 68, width: 37, height: 37, borderRadius: 19, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: BORDER, alignItems: "center", justifyContent: "center", zIndex: 2, elevation: 3 },
+  dropoffRow: { flexDirection: "row", alignItems: "flex-start", minHeight: 86, paddingTop: 9, borderTopWidth: 1, borderTopColor: "#F0F2F5" },
+  dropoffMarker: { width: 15, height: 15, borderRadius: 9, backgroundColor: "#E87936", borderWidth: 2, borderColor: "#FFFFFF", marginTop: 1 },
+  paymentRow: { minHeight: 52, marginTop: 2, borderTopWidth: 1, borderTopColor: "#EDF1F4", flexDirection: "row", alignItems: "center", justifyContent: "space-around" },
+  paymentAction: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 },
+  paymentActionText: { color: TEXT, fontSize: 13, fontWeight: "800" },
+  paymentActionDisabled: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, opacity: 0.75 },
+  paymentActionDisabledText: { color: TEXT, fontSize: 13, fontWeight: "800" },
+  paymentDivider: { width: 1, height: 24, backgroundColor: BORDER },
+  addOnsHeading: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 17, marginBottom: 10 },
+  addOnsPlus: { width: 36, height: 36, borderRadius: 18, backgroundColor: PALE_BLUE, borderWidth: 1, borderColor: "#CBE8F7", alignItems: "center", justifyContent: "center" },
+  addOnsTitle: { color: TEXT, fontSize: 13, fontWeight: "900" },
+  addOnsSubTitle: { color: MUTED, fontSize: 9, marginTop: 2 },
+  comingSoonText: { color: "#8B99A6", fontSize: 9, fontWeight: "800" },
+  addOnCard: { minHeight: 62, borderRadius: 15, borderWidth: 1, borderColor: BORDER, backgroundColor: "#F8FAFC", flexDirection: "row", alignItems: "center", paddingHorizontal: 11, gap: 10, opacity: 0.85 },
+  addOnIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
+  addOnTitle: { color: TEXT, fontSize: 12, fontWeight: "900" },
+  addOnSubtitle: { color: MUTED, fontSize: 9, marginTop: 3 },
+  rainTipCard: { backgroundColor: "#F7FAFC", borderRadius: 16, padding: 12, marginTop: 13 },
+  rainTipHeader: { flexDirection: "row", alignItems: "center", gap: 9 },
+  rainTipIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
+  rainTipTitle: { color: TEXT, fontSize: 13, fontWeight: "900" },
+  rainTipSubtitle: { color: MUTED, fontSize: 10, marginTop: 3 },
+  tipOptions: { flexDirection: "row", gap: 7, marginTop: 12 },
+  tipOptionDisabled: { flex: 1, minHeight: 35, borderRadius: 10, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: BORDER, alignItems: "center", justifyContent: "center" },
+  tipOptionText: { color: "#98A3AE", fontSize: 11, fontWeight: "800" },
+  fareSummary: { marginTop: 15, paddingTop: 14, paddingBottom: 10, borderTopWidth: 1, borderTopColor: BORDER },
+  fareServiceRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  fareServiceName: { flexDirection: "row", alignItems: "center", gap: 8 },
+  fareServiceText: { color: TEXT, fontSize: 16, fontWeight: "900" },
+  fareAmount: { color: TEXT, fontSize: 25, fontWeight: "900" },
+  fareMetaRow: { marginTop: 4, flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: 5 },
+  fareMetaText: { color: MUTED, fontSize: 9 },
+  fareRate: { color: MUTED, fontSize: 9 },
+  routeError: { color: "#C83D3D", fontSize: 10, marginTop: 7 },
+  bookButton: { minHeight: 54, borderRadius: 15, backgroundColor: BLUE, alignItems: "center", justifyContent: "center", marginTop: 10, elevation: 2 },
+  bookButtonText: { color: "#FFFFFF", fontSize: 17, fontWeight: "900" },
   bookButtonDisabled: { opacity: 0.42 },
 });
