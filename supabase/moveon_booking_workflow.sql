@@ -5,7 +5,8 @@
 alter table public.driver_profiles
   add column if not exists vehicle_type text,
   add column if not exists is_online boolean not null default false,
-  add column if not exists auto_accept boolean not null default false;
+  add column if not exists auto_accept boolean not null default false,
+  add column if not exists service_type text not null default 'Motorcycle';
 
 create table if not exists public.bookings (
   id uuid primary key default gen_random_uuid(),
@@ -62,8 +63,13 @@ using (
   or (
     status = 'searching'
     and exists (
-      select 1 from public.profiles p
-      where p.id = (select auth.uid()) and p.role = 'driver'
+      select 1
+      from public.profiles p
+      join public.driver_profiles dp on dp.user_id = p.id
+      where p.id = (select auth.uid())
+        and p.role = 'driver'
+        and dp.is_online = true
+        and dp.service_type = public.bookings.service
     )
   )
   or driver_id = (select auth.uid())
@@ -77,11 +83,27 @@ on public.bookings for update to authenticated
 using (
   (passenger_id = (select auth.uid()) and status = 'searching')
   or (
-    exists (
-      select 1 from public.profiles p
-      where p.id = (select auth.uid()) and p.role = 'driver'
+    driver_id = (select auth.uid())
+    and status in ('accepted', 'arrived', 'in_progress')
+    and exists (
+      select 1
+      from public.profiles p
+      join public.driver_profiles dp on dp.user_id = p.id
+      where p.id = (select auth.uid())
+        and p.role = 'driver'
     )
-    and (status = 'searching' or driver_id = (select auth.uid()))
+  )
+  or (
+    status = 'searching'
+    and exists (
+      select 1
+      from public.profiles p
+      join public.driver_profiles dp on dp.user_id = p.id
+      where p.id = (select auth.uid())
+        and p.role = 'driver'
+        and dp.is_online = true
+        and dp.service_type = public.bookings.service
+    )
   )
 )
 with check (
@@ -90,8 +112,11 @@ with check (
     driver_id = (select auth.uid())
     and status in ('accepted', 'arrived', 'in_progress', 'completed')
     and exists (
-      select 1 from public.profiles p
-      where p.id = (select auth.uid()) and p.role = 'driver'
+      select 1
+      from public.profiles p
+      join public.driver_profiles dp on dp.user_id = p.id
+      where p.id = (select auth.uid())
+        and p.role = 'driver'
     )
   )
 );

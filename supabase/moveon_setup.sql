@@ -23,8 +23,8 @@ create table if not exists public.driver_profiles (
   plate_number text not null,
   is_online boolean not null default false,
   auto_accept boolean not null default false,
-  verification_status text not null default 'pending'
-    check (verification_status in ('pending', 'approved', 'rejected')),
+  service_type text not null default 'Motorcycle'
+    check (service_type in ('Motorcycle', 'Car')),
   created_at timestamptz not null default now(),
   constraint driver_license_required
     check (nullif(trim(license_id), '') is not null or license_image_path is not null),
@@ -34,7 +34,8 @@ create table if not exists public.driver_profiles (
 
 alter table public.driver_profiles
   add column if not exists is_online boolean not null default false,
-  add column if not exists auto_accept boolean not null default false;
+  add column if not exists auto_accept boolean not null default false,
+  add column if not exists service_type text not null default 'Motorcycle';
 
 alter table public.profiles enable row level security;
 alter table public.driver_profiles enable row level security;
@@ -50,11 +51,11 @@ on public.driver_profiles for select to authenticated
 using ((select auth.uid()) = user_id);
 
 drop policy if exists "Drivers create own pending profile" on public.driver_profiles;
-create policy "Drivers create own pending profile"
+drop policy if exists "Drivers create own profile" on public.driver_profiles;
+create policy "Drivers create own profile"
 on public.driver_profiles for insert to authenticated
 with check (
   (select auth.uid()) = user_id
-  and verification_status = 'pending'
   and exists (
     select 1 from public.profiles p
     where p.id = (select auth.uid()) and p.role = 'driver'

@@ -18,16 +18,16 @@ const APP_THEMES = {
     accentSoft: "#e0f2fe",
   },
   dark: {
-    background: "#0b1220",
-    surface: "#111c2e",
-    surfaceMuted: "#1e293b",
-    text: "#f8fafc",
-    textSecondary: "#cbd5e1",
-    muted: "#9caec2",
-    border: "#2b3a4f",
-    input: "#172338",
-    accent: "#38bdf8",
-    accentSoft: "#12354a",
+    background: "#151c24",
+    surface: "#202b36",
+    surfaceMuted: "#2a3540",
+    text: "#e2e8ed",
+    textSecondary: "#c1cbd5",
+    muted: "#a1adb9",
+    border: "#3a4653",
+    input: "#26323e",
+    accent: "#719fb7",
+    accentSoft: "#2b3f4d",
   },
 };
 
@@ -37,6 +37,17 @@ const mapBooking = (row) => ({
   pickupCoords: row.pickup_coords,
   destinationCoords: row.destination_coords,
   destination: row.destination,
+  driverCoords:
+    Number.isFinite(Number(row.driver_latitude)) &&
+    Number.isFinite(Number(row.driver_longitude)) &&
+    row.driver_latitude !== null &&
+    row.driver_longitude !== null
+      ? {
+          latitude: Number(row.driver_latitude),
+          longitude: Number(row.driver_longitude),
+        }
+      : null,
+  driverLocationUpdatedAt: row.driver_location_updated_at || null,
   status: ({
     searching: "Waiting for driver",
     accepted: "Proceed to Pick Up",
@@ -266,6 +277,7 @@ export const AuthProvider = ({ children }) => {
               .from("bookings")
               .select("*")
               .eq("status", "searching")
+              .eq("service", currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle")
               .order("created_at", { ascending: false })
               .limit(10)
           : { data: [], error: null };
@@ -322,7 +334,7 @@ export const AuthProvider = ({ children }) => {
       clearInterval(bookingRefreshInterval);
       supabase.removeChannel(channel);
     };
-  }, [session?.user?.id, currentUser?.role, currentUser?.driverProfile?.is_online]);
+  }, [session?.user?.id, currentUser?.role, currentUser?.driverProfile?.is_online, currentUser?.driverProfile?.service_type]);
 
   const registerUser = async (newUser) => {
     const fullName = newUser.fullName ||
@@ -389,7 +401,7 @@ export const AuthProvider = ({ children }) => {
           license_image_path: licenseImagePath,
           plate_number: newUser.plateNumber.trim().toUpperCase(),
           vehicle_type: newUser.vehicleType.trim(),
-          verification_status: "pending",
+          service_type: newUser.serviceType === "Car" ? "Car" : "Motorcycle",
         });
 
       if (driverError) {
@@ -458,6 +470,7 @@ export const AuthProvider = ({ children }) => {
         license_id: changes.license_id?.trim() || null,
         vehicle_type: changes.vehicle_type?.trim() || "",
         plate_number: changes.plate_number?.trim().toUpperCase() || "",
+        service_type: changes.service_type === "Car" ? "Car" : "Motorcycle",
       };
 
       if (
@@ -466,6 +479,11 @@ export const AuthProvider = ({ children }) => {
         !driverChanges.plate_number
       ) {
         return { success: false, message: "Provide a license ID or license photo, vehicle type, and plate number." };
+      }
+
+      if (driverChanges.service_type !== (currentUser?.driverProfile?.service_type || "Motorcycle")) {
+        driverChanges.is_online = false;
+        driverChanges.auto_accept = false;
       }
 
       const { error: driverError } = await supabase
@@ -548,6 +566,19 @@ export const AuthProvider = ({ children }) => {
       return { success: false, message: "Only logged-in drivers can change availability." };
     }
 
+    if (
+      changes.is_online === true &&
+      (
+        !currentUser?.driverProfile?.vehicle_type?.trim() ||
+        !currentUser?.driverProfile?.plate_number?.trim()
+      )
+    ) {
+      return {
+        success: false,
+        message: "Complete your vehicle model and plate number in Profile before going online.",
+      };
+    }
+
     const update = {};
     if (typeof changes.is_online === "boolean") update.is_online = changes.is_online;
     if (typeof changes.auto_accept === "boolean") update.auto_accept = changes.auto_accept;
@@ -572,20 +603,81 @@ export const AuthProvider = ({ children }) => {
   };
 
   const createBooking = async (booking) => {
-    if (!session?.user?.id) return { success: false, message: "Please log in again." };
+    if (!session?.user?.id || currentUser?.role !== "passenger") {
+      return { success: false, message: "Please log in with a passenger account." };
+    }
+
+    const baseFare = Number(booking?.baseFare);
+    const rainTip = Number(booking?.rainTip || 0);
+    const raincoatRequested = booking?.raincoatRequested === true;
+    const raincoatFee = raincoatRequested ? 19 : 0;
+    const paymentMethod = booking?.paymentMethod || "Cash";
+    const promoCode = String(booking?.promoCode || "").trim().toUpperCase();
+
+    if (
+      !booking?.pickupCoords ||
+      !booking?.destinationCoords ||
+      !booking?.distance ||
+      !Number.isFinite(baseFare) ||
+      baseFare <= 0
+    ) {
+      return {
+        success: false,
+        message: "A valid pickup, destination, road distance, and calculated fare are required before booking.",
+      };
+    }
+
+    if (paymentMethod !== "Cash") {
+      return { success: false, message: "Cash is the only payment method currently enabled." };
+    }
+
+    if (![0, 20, 30, 50, 100].includes(rainTip)) {
+      return { success: false, message: "Choose one of the available rain tip amounts." };
+    }
+
+    let promoDiscount = 0;
+    if (promoCode) {
+      const { data: promo, error: promoError } = await supabase
+        .from("promo_codes")
+        .select("code, discount_type, discount_value")
+        .eq("code", promoCode)
+        .maybeSingle();
+
+      if (promoError) return { success: false, message: promoError.message };
+      if (!promo) {
+        return { success: false, message: "This promo code is invalid, expired, or inactive." };
+      }
+
+      const discountValue = Number(promo.discount_value);
+      promoDiscount = promo.discount_type === "percent"
+        ? baseFare * (discountValue / 100)
+        : discountValue;
+      promoDiscount = Math.min(baseFare, Math.max(0, promoDiscount));
+    }
+
+    const totalFare = Math.max(0, baseFare - promoDiscount) + raincoatFee + rainTip;
 
     const { data, error } = await supabase
       .from("bookings")
       .insert({
         passenger_id: session.user.id,
         passenger_name: booking.passenger || currentUser?.full_name || "Passenger",
-        service: booking.service || "Motorcycle",
+        service: booking.service === "Car" ? "Car" : "Motorcycle",
         pickup: booking.pickup || "Current Location",
         destination: booking.destinationText || booking.destination || "Selected Destination",
-        pickup_coords: booking.pickupCoords || null,
-        destination_coords: booking.destinationCoords || null,
-        fare: booking.fare || "₱120.00",
-        distance: booking.distance || "3.5 km",
+        pickup_coords: booking.pickupCoords,
+        destination_coords: booking.destinationCoords,
+        distance: booking.distance,
+        fare: "₱" + totalFare.toFixed(2),
+        base_fare: baseFare.toFixed(2),
+        payment_method: paymentMethod,
+        promo_code: promoCode || null,
+        promo_discount: promoDiscount.toFixed(2),
+        trip_notes: String(booking.tripNotes || "").trim() || null,
+        insurance_plus: booking.insurancePlus === true,
+        raincoat_requested: raincoatRequested,
+        raincoat_fee: raincoatFee.toFixed(2),
+        rain_tip: rainTip,
         status: "searching",
       })
       .select("*")
@@ -598,8 +690,21 @@ export const AuthProvider = ({ children }) => {
 
   const acceptBooking = async (bookingId) => {
     if (!session?.user?.id) return { success: false, message: "Please log in again." };
-    if (currentUser?.role !== "driver" || currentUser?.driverProfile?.is_online !== true) {
+    if (currentUser?.role !== "driver") {
+      return { success: false, message: "Only driver accounts can accept rides." };
+    }
+    if (currentUser?.driverProfile?.is_online !== true) {
       return { success: false, message: "Go online before accepting a ride." };
+    }
+    const serviceType = currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle";
+    if (
+      !currentUser?.driverProfile?.vehicle_type?.trim() ||
+      !currentUser?.driverProfile?.plate_number?.trim()
+    ) {
+      return {
+        success: false,
+        message: "Complete your vehicle model and plate number in Profile before accepting a ride.",
+      };
     }
 
     const { data, error } = await supabase
@@ -614,12 +719,13 @@ export const AuthProvider = ({ children }) => {
         updated_at: new Date().toISOString(),
       })
       .eq("id", bookingId)
+      .eq("service", serviceType)
       .eq("status", "searching")
       .select("*")
       .maybeSingle();
 
     if (error) return { success: false, message: error.message };
-    if (!data) return { success: false, message: "This booking was already accepted by another driver." };
+    if (!data) return { success: false, message: "This booking is not available for your vehicle type or was already accepted." };
     setActiveBooking(mapBooking(data));
     setIncomingBookings((items) => items.filter((item) => item.id !== bookingId));
     return { success: true, booking: mapBooking(data) };
@@ -647,11 +753,17 @@ export const AuthProvider = ({ children }) => {
       .maybeSingle();
 
     if (error) return { success: false, message: error.message };
+    if (!data) {
+      return {
+        success: false,
+        message: "This booking could not be updated. It may have changed or been assigned to another driver.",
+      };
+    }
 
     if (dbStatus === "completed") setActiveBooking(null);
     else setActiveBooking(mapBooking(data));
 
-    return { success: true };
+    return { success: true, booking: mapBooking(data) };
   };
 
   const clearBooking = async () => {

@@ -15,6 +15,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { AuthContext } from "./AuthContext";
+import ServiceTypeSelector from "../components/ServiceTypeSelector";
 
 export default function ProfileDetailsScreen() {
   const router = useRouter();
@@ -36,6 +37,7 @@ export default function ProfileDetailsScreen() {
   const [phone, setPhone] = useState("");
   const [licenseId, setLicenseId] = useState("");
   const [vehicleType, setVehicleType] = useState("");
+  const [serviceType, setServiceType] = useState("Motorcycle");
   const [plateNumber, setPlateNumber] = useState("");
   const [avatarUri, setAvatarUri] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -46,6 +48,7 @@ export default function ProfileDetailsScreen() {
     setPhone(currentUser?.phone || "");
     setLicenseId(currentUser?.driverProfile?.license_id || "");
     setVehicleType(currentUser?.driverProfile?.vehicle_type || "");
+    setServiceType(currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle");
     setPlateNumber(currentUser?.driverProfile?.plate_number || "");
   }, [currentUser]);
 
@@ -72,6 +75,7 @@ export default function ProfileDetailsScreen() {
     setPhone(currentUser?.phone || "");
     setLicenseId(currentUser?.driverProfile?.license_id || "");
     setVehicleType(currentUser?.driverProfile?.vehicle_type || "");
+    setServiceType(currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle");
     setPlateNumber(currentUser?.driverProfile?.plate_number || "");
     setPage("menu");
   };
@@ -93,6 +97,7 @@ export default function ProfileDetailsScreen() {
       phone,
       license_id: licenseId,
       vehicle_type: vehicleType,
+      service_type: serviceType,
       plate_number: plateNumber,
       avatarUri,
     });
@@ -220,6 +225,7 @@ export default function ProfileDetailsScreen() {
               <>
                 <Text style={styles.label}>Driver's License ID</Text>
                 <TextInput style={styles.input} value={licenseId} onChangeText={setLicenseId} placeholder="License ID" placeholderTextColor={theme.muted} autoCapitalize="characters" />
+                <ServiceTypeSelector value={serviceType} onChange={setServiceType} theme={theme} />
                 <Text style={styles.label}>Vehicle Type / Model</Text>
                 <TextInput style={styles.input} value={vehicleType} onChangeText={setVehicleType} placeholder="e.g. Yamaha NMAX" placeholderTextColor={theme.muted} />
                 <Text style={styles.label}>Vehicle Plate Number</Text>
@@ -235,22 +241,22 @@ export default function ProfileDetailsScreen() {
           <>
             <View style={styles.sectionCard}>
               <Text style={styles.sectionTitle}>Account</Text>
-              <ProfileLink icon="person-outline" title="Personal Information" subtitle="Name, contact number and account details" onPress={() => setPage("edit")} theme={theme} />
-              <ProfileLink icon="time-outline" title="Ride History" subtitle="View previous trips" onPress={() => router.push(isDriver ? "/(tabs)/rideHistory" : "/historyPassenger")} theme={theme} />
+              <ProfileLink icon="person-outline" title="Personal Information" subtitle="Name, contact number and account details" onPress={() => setPage("edit")} theme={theme} styles={styles} />
+              <ProfileLink icon="time-outline" title="Ride History" subtitle="View previous trips" onPress={() => router.push(isDriver ? "/(tabs)/rideHistory" : "/historyPassenger")} theme={theme} styles={styles} />
             </View>
 
             {!isDriver && (
               <View style={styles.sectionCard}>
                 <Text style={styles.sectionTitle}>Travel</Text>
-                <ProfileLink icon="bookmark-outline" title="Saved Places" subtitle="Tap a saved location to pin it on the map" onPress={() => router.push("/savedplacesPassenger")} theme={theme} />
-                <ProfileLink icon="card-outline" title="Payment Methods" subtitle="Manage your preferred payment option" onPress={() => router.push("/paymentPassenger")} theme={theme} />
+                <ProfileLink icon="bookmark-outline" title="Saved Places" subtitle="Tap a saved location to pin it on the map" onPress={() => router.push("/savedplacesPassenger")} theme={theme} styles={styles} />
+                <ProfileLink icon="card-outline" title="Payment Methods" subtitle="Manage your preferred payment option" onPress={() => router.push("/paymentPassenger")} theme={theme} styles={styles} />
               </View>
             )}
 
             <View style={styles.sectionCard}>
               <Text style={styles.sectionTitle}>Communication & Support</Text>
-              <ProfileLink icon="chatbubble-ellipses-outline" title="Messages" subtitle={activeBooking ? "Open the active ride conversation" : "View notifications and messages"} onPress={openMessages} theme={theme} />
-              <ProfileLink icon="help-circle-outline" title="Help & Support" subtitle="FAQs and contact details" onPress={() => router.push("/supportPassenger")} theme={theme} />
+              <ProfileLink icon="chatbubble-ellipses-outline" title="Messages" subtitle={activeBooking ? "Open the active ride conversation" : "View notifications and messages"} onPress={openMessages} theme={theme} styles={styles} />
+              <ProfileLink icon="help-circle-outline" title="Help & Support" subtitle="FAQs and contact details" onPress={() => router.push("/supportPassenger")} theme={theme} styles={styles} />
             </View>
 
             <View style={styles.sectionCard}>
@@ -306,7 +312,7 @@ export default function ProfileDetailsScreen() {
   );
 }
 
-function ProfileLink({ icon, title, subtitle, onPress, theme }) {
+function ProfileLink({ icon, title, subtitle, onPress, theme, styles }) {
   return (
     <TouchableOpacity style={styles.linkRow} onPress={onPress} activeOpacity={0.7}>
       <View style={[styles.preferenceIcon, { backgroundColor: theme.accentSoft }]}>
@@ -322,37 +328,37 @@ function ProfileLink({ icon, title, subtitle, onPress, theme }) {
 }
 
 const createStyles = (isDark) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: isDark ? "#0b1220" : "#f8fafc" },
-  loading: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "#0b1220" : "#f8fafc" },
-  header: { paddingTop: 54, paddingHorizontal: 20, paddingBottom: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: isDark ? "#111c2e" : "#ffffff", borderBottomWidth: 1, borderBottomColor: isDark ? "#2b3a4f" : "#e2e8f0" },
-  title: { color: isDark ? "#f8fafc" : "#0f172a", fontSize: 21, fontWeight: "800" },
+  container: { flex: 1, backgroundColor: isDark ? "#151c24" : "#e2e8ed" },
+  loading: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: isDark ? "#151c24" : "#e2e8ed" },
+  header: { paddingTop: 54, paddingHorizontal: 20, paddingBottom: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: isDark ? "#202b36" : "#ffffff", borderBottomWidth: 1, borderBottomColor: isDark ? "#3a4653" : "#e2e8f0" },
+  title: { color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 19, fontWeight: "800" },
   headerAction: { color: isDark ? "#38bdf8" : "#0284c7", fontSize: 14, fontWeight: "700" },
   content: { padding: 18, paddingBottom: 40, gap: 14 },
-  profileCard: { backgroundColor: isDark ? "#111c2e" : "#ffffff", padding: 17, borderRadius: 18, borderWidth: 1, borderColor: isDark ? "#2b3a4f" : "#e2e8f0" },
+  profileCard: { backgroundColor: isDark ? "#202b36" : "#ffffff", padding: 17, borderRadius: 18, borderWidth: 1, borderColor: isDark ? "#3a4653" : "#e2e8f0" },
   profileTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   avatarPlaceholder: { width: 76, height: 76, borderRadius: 38, backgroundColor: isDark ? "#12354a" : "#e0f2fe", alignItems: "center", justifyContent: "center" },
   avatarImage: { width: 76, height: 76, borderRadius: 38 },
   profileIdentity: { flex: 1 },
-  userName: { color: isDark ? "#f8fafc" : "#0f172a", fontSize: 19, fontWeight: "800" },
-  role: { color: isDark ? "#9caec2" : "#64748b", fontSize: 12, fontWeight: "600", marginTop: 4 },
-  editProfileButton: { marginTop: 16, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: isDark ? "#2b3a4f" : "#e2e8f0", borderRadius: 12, paddingVertical: 11 },
-  editProfileText: { color: isDark ? "#38bdf8" : "#0284c7", fontSize: 13, fontWeight: "700" },
-  sectionCard: { backgroundColor: isDark ? "#111c2e" : "#ffffff", borderRadius: 16, borderWidth: 1, borderColor: isDark ? "#2b3a4f" : "#e2e8f0", padding: 16 },
-  sectionTitle: { color: isDark ? "#f8fafc" : "#0f172a", fontSize: 14, fontWeight: "800", marginBottom: 7 },
+  userName: { color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 18, fontWeight: "800" },
+  role: { color: isDark ? "#a1adb9" : "#64748b", fontSize: 13, fontWeight: "600", marginTop: 4 },
+  editProfileButton: { marginTop: 16, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: isDark ? "#3a4653" : "#e2e8f0", borderRadius: 12, paddingVertical: 11 },
+  editProfileText: { color: isDark ? "#38bdf8" : "#0284c7", fontSize: 14, fontWeight: "700" },
+  sectionCard: { backgroundColor: isDark ? "#202b36" : "#ffffff", borderRadius: 16, borderWidth: 1, borderColor: isDark ? "#3a4653" : "#e2e8f0", padding: 16 },
+  sectionTitle: { color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 14, fontWeight: "800", marginBottom: 7 },
   linkRow: { flexDirection: "row", alignItems: "center", paddingVertical: 12, gap: 11 },
   preferenceRow: { flexDirection: "row", alignItems: "center", paddingVertical: 10, gap: 11 },
   preferenceIcon: { width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },
   preferenceText: { flex: 1 },
-  linkTitle: { color: isDark ? "#f8fafc" : "#0f172a", fontSize: 14, fontWeight: "700" },
-  linkSubtitle: { color: isDark ? "#9caec2" : "#64748b", fontSize: 11, marginTop: 3, lineHeight: 15 },
-  divider: { height: 1, backgroundColor: isDark ? "#2b3a4f" : "#e2e8f0", marginVertical: 5 },
-  label: { color: isDark ? "#cbd5e1" : "#334155", fontSize: 13, fontWeight: "700", marginTop: 14, marginBottom: 7 },
-  input: { backgroundColor: isDark ? "#111c2e" : "#ffffff", borderWidth: 1, borderColor: isDark ? "#3b4d64" : "#cbd5e1", borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: isDark ? "#f8fafc" : "#0f172a", fontSize: 15 },
-  readOnlyField: { backgroundColor: isDark ? "#1e293b" : "#e2e8f0", borderRadius: 11, paddingHorizontal: 13, paddingVertical: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  linkTitle: { color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 14, fontWeight: "700" },
+  linkSubtitle: { color: isDark ? "#a1adb9" : "#64748b", fontSize: 12, marginTop: 3, lineHeight: 15 },
+  divider: { height: 1, backgroundColor: isDark ? "#3a4653" : "#e2e8f0", marginVertical: 5 },
+  label: { color: isDark ? "#c1cbd5" : "#334155", fontSize: 14, fontWeight: "700", marginTop: 14, marginBottom: 7 },
+  input: { backgroundColor: isDark ? "#202b36" : "#ffffff", borderWidth: 1, borderColor: isDark ? "#45525f" : "#c1cbd5", borderRadius: 11, paddingHorizontal: 13, paddingVertical: 12, color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 15 },
+  readOnlyField: { backgroundColor: isDark ? "#2a3540" : "#e2e8f0", borderRadius: 11, paddingHorizontal: 13, paddingVertical: 14, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   readOnlyText: { color: isDark ? "#b6c2d2" : "#475569", fontSize: 14 },
-  hint: { color: isDark ? "#90a0b5" : "#94a3b8", fontSize: 11, marginTop: 5, lineHeight: 15 },
+  hint: { color: isDark ? "#90a0b5" : "#94a3b8", fontSize: 12, marginTop: 5, lineHeight: 15 },
   photoButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#0284c7", paddingVertical: 11, borderRadius: 10, marginTop: 8 },
-  photoButtonText: { color: "#ffffff", fontSize: 13, fontWeight: "700" },
+  photoButtonText: { color: "#ffffff", fontSize: 14, fontWeight: "700" },
   primaryButton: { marginTop: 24, backgroundColor: "#0284c7", paddingVertical: 14, borderRadius: 12, alignItems: "center" },
   primaryButtonText: { color: "#ffffff", fontSize: 15, fontWeight: "800" },
   disabled: { opacity: 0.55 },

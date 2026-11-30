@@ -91,7 +91,7 @@ export default function PaymentMethodsScreen() {
 const createStyles = (isDark) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: isDark ? "#111c2e" : "#fff",
+    backgroundColor: isDark ? "#202b36" : "#fff",
   },
   header: {
     paddingTop: 55,
@@ -101,31 +101,31 @@ const createStyles = (isDark) => StyleSheet.create({
     alignItems: "center",
     gap: 18,
     borderBottomWidth: 1,
-    borderBottomColor: isDark ? "#2b3a4f" : "#e2e8f0",
+    borderBottomColor: isDark ? "#3a4653" : "#e2e8f0",
   },
   title: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
   },
   content: {
     padding: 20,
   },
   label: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
     marginBottom: 20,
   },
   card: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: isDark ? "#0b1220" : "#f8fafc",
+    backgroundColor: isDark ? "#151c24" : "#e2e8ed",
     borderRadius: 14,
     padding: 18,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: isDark ? "#2b3a4f" : "#e2e8f0",
+    borderColor: isDark ? "#3a4653" : "#e2e8f0",
     gap: 15,
   },
   selectedCard: {
@@ -134,8 +134,8 @@ const createStyles = (isDark) => StyleSheet.create({
   },
   methodText: {
     flex: 1,
-    fontSize: 16,
-    color: isDark ? "#f8fafc" : "#0f172a",
+    fontSize: 15,
+    color: isDark ? "#e2e8ed" : "#0f172a",
     fontWeight: "500",
   },
   button: {

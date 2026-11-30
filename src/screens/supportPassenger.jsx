@@ -330,7 +330,7 @@ export default function SupportPassenger() {
 const createStyles = (isDark) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: isDark ? "#0b1220" : "#f8fafc",
+    backgroundColor: isDark ? "#151c24" : "#e2e8ed",
   },
 
   header: {
@@ -340,9 +340,9 @@ const createStyles = (isDark) => StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 15,
-    backgroundColor: isDark ? "#111c2e" : "#ffffff",
+    backgroundColor: isDark ? "#202b36" : "#ffffff",
     borderBottomWidth: 1,
-    borderBottomColor: isDark ? "#2b3a4f" : "#e2e8f0",
+    borderBottomColor: isDark ? "#3a4653" : "#e2e8f0",
   },
 
   backButton: {
@@ -353,9 +353,9 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   headerTitle: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
   },
 
   scrollContent: {
@@ -374,7 +374,7 @@ const createStyles = (isDark) => StyleSheet.create({
   welcomeIcon: {
     width: 70,
     height: 70,
-    backgroundColor: isDark ? "#111c2e" : "#ffffff",
+    backgroundColor: isDark ? "#202b36" : "#ffffff",
     borderRadius: 35,
     justifyContent: "center",
     alignItems: "center",
@@ -382,9 +382,9 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   welcomeTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
     marginBottom: 8,
     textAlign: "center",
   },
@@ -397,28 +397,28 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
     marginBottom: 7,
     marginTop: 5,
   },
 
   sectionDescription: {
-    fontSize: 13,
-    color: isDark ? "#9caec2" : "#64748b",
+    fontSize: 14,
+    color: isDark ? "#a1adb9" : "#64748b",
     marginBottom: 16,
   },
 
   contactCard: {
-    backgroundColor: isDark ? "#111c2e" : "#ffffff",
+    backgroundColor: isDark ? "#202b36" : "#ffffff",
     flexDirection: "row",
     alignItems: "center",
     padding: 16,
     borderRadius: 15,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: isDark ? "#2b3a4f" : "#e2e8f0",
+    borderColor: isDark ? "#3a4653" : "#e2e8f0",
   },
 
   iconContainer: {
@@ -438,27 +438,27 @@ const createStyles = (isDark) => StyleSheet.create({
   contactTitle: {
     fontSize: 15,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
     marginBottom: 4,
   },
 
   contactValue: {
-    fontSize: 13,
-    color: isDark ? "#9caec2" : "#64748b",
+    fontSize: 14,
+    color: isDark ? "#a1adb9" : "#64748b",
   },
 
   faqContainer: {
-    backgroundColor: isDark ? "#111c2e" : "#ffffff",
+    backgroundColor: isDark ? "#202b36" : "#ffffff",
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: isDark ? "#2b3a4f" : "#e2e8f0",
+    borderColor: isDark ? "#3a4653" : "#e2e8f0",
     overflow: "hidden",
     marginBottom: 24,
   },
 
   faqItem: {
     borderBottomWidth: 1,
-    borderBottomColor: isDark ? "#2b3a4f" : "#f1f5f9",
+    borderBottomColor: isDark ? "#3a4653" : "#f1f5f9",
   },
 
   faqQuestion: {
@@ -472,7 +472,7 @@ const createStyles = (isDark) => StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: "500",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
     paddingRight: 12,
   },
 
@@ -482,31 +482,31 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   answerText: {
-    fontSize: 13,
-    color: isDark ? "#9caec2" : "#64748b",
+    fontSize: 14,
+    color: isDark ? "#a1adb9" : "#64748b",
     lineHeight: 21,
   },
 
   helpCard: {
-    backgroundColor: isDark ? "#111c2e" : "#ffffff",
+    backgroundColor: isDark ? "#202b36" : "#ffffff",
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: isDark ? "#2b3a4f" : "#e2e8f0",
+    borderColor: isDark ? "#3a4653" : "#e2e8f0",
     padding: 23,
     alignItems: "center",
   },
 
   helpTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
     marginTop: 12,
     marginBottom: 8,
   },
 
   helpDescription: {
-    fontSize: 13,
-    color: isDark ? "#9caec2" : "#64748b",
+    fontSize: 14,
+    color: isDark ? "#a1adb9" : "#64748b",
     textAlign: "center",
     lineHeight: 21,
     marginBottom: 18,
@@ -532,7 +532,7 @@ const createStyles = (isDark) => StyleSheet.create({
   footerText: {
     textAlign: "center",
     marginTop: 25,
-    fontSize: 12,
+    fontSize: 13,
     color: isDark ? "#90a0b5" : "#94a3b8",
   },
 });

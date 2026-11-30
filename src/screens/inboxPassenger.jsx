@@ -94,7 +94,7 @@ export default function InboxScreen() {
 }
 
 const createStyles = (isDark) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: isDark ? "#111c2e" : "#fff" },
+  container: { flex: 1, backgroundColor: isDark ? "#202b36" : "#fff" },
   header: {
     paddingTop: 55,
     paddingHorizontal: 20,
@@ -103,20 +103,20 @@ const createStyles = (isDark) => StyleSheet.create({
     alignItems: "center",
     gap: 18,
     borderBottomWidth: 1,
-    borderBottomColor: isDark ? "#2b3a4f" : "#e2e8f0",
+    borderBottomColor: isDark ? "#3a4653" : "#e2e8f0",
   },
   title: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
   },
   list: { padding: 20 },
   card: {
     flexDirection: "row",
     padding: 16,
-    backgroundColor: isDark ? "#111c2e" : "#fff",
+    backgroundColor: isDark ? "#202b36" : "#fff",
     borderWidth: 1,
-    borderColor: isDark ? "#2b3a4f" : "#e2e8f0",
+    borderColor: isDark ? "#3a4653" : "#e2e8f0",
     borderRadius: 14,
     marginBottom: 12,
     gap: 12,
@@ -127,17 +127,17 @@ const createStyles = (isDark) => StyleSheet.create({
   },
   messageContainer: { flex: 1 },
   notificationTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "bold",
-    color: isDark ? "#f8fafc" : "#0f172a",
+    color: isDark ? "#e2e8ed" : "#0f172a",
   },
   message: {
     fontSize: 14,
-    color: isDark ? "#9caec2" : "#64748b",
+    color: isDark ? "#a1adb9" : "#64748b",
     marginTop: 5,
   },
   status: {
-    fontSize: 12,
+    fontSize: 13,
     color: isDark ? "#38bdf8" : "#0284c7",
     marginTop: 8,
   },
