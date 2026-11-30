@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -28,6 +28,7 @@ export default function ChatScreen() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const messageScrollRef = useRef(null);
 
   const loadMessages = useCallback(async () => {
     if (!bookingId || !session?.user?.id) {
@@ -127,7 +128,8 @@ export default function ChatScreen() {
     : booking?.driver_name || "Driver";
 
   return (
-    <KeyboardAvoidingView style={[styles.container, { backgroundColor: theme.background }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={[styles.container, { backgroundColor: theme.background }]} behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={0}>
       <View style={[styles.header, { backgroundColor: theme.surface, borderBottomColor: theme.border }]}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={23} color={theme.text} />
@@ -149,7 +151,13 @@ export default function ChatScreen() {
         </View>
       ) : (
         <>
-          <ScrollView contentContainerStyle={styles.messageList}>
+          <ScrollView
+            ref={messageScrollRef}
+            contentContainerStyle={styles.messageList}
+            keyboardShouldPersistTaps="handled"
+            onLayout={() => messageScrollRef.current?.scrollToEnd({ animated: true })}
+            onContentSizeChange={() => messageScrollRef.current?.scrollToEnd({ animated: true })}
+          >
             <Text style={[styles.notice, { color: theme.muted }]}>Only the passenger and assigned driver can read this conversation.</Text>
             {messages.map((message) => {
               const mine = message.sender_id === session?.user?.id;
