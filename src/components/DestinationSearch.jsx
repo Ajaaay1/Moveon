@@ -44,7 +44,7 @@ export default function DestinationSearch({
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border, top: insets.top + 8 }]}>
+    <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border, top: Math.max(insets.top, 34) + 8 }]}>
       <View style={styles.searchRow}>
         <Ionicons name="search" size={17} color={theme.muted} style={styles.searchIcon} />
         <TextInput
