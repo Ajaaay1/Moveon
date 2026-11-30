@@ -237,6 +237,22 @@ export default function DriverHomeScreen() {
             {activeBooking.status === "Passenger Picked Up" && (
               <Text style={styles.bookingLine}>Destination: {activeBooking.destination}</Text>
             )}
+            <Text style={styles.bookingLine}>Payment: {activeBooking.payment_method || "Cash"}</Text>
+            {activeBooking.raincoat_requested === true && (
+              <Text style={styles.bookingLine}>Raincoat requested • ₱{Number(activeBooking.raincoat_fee || 19).toFixed(2)}</Text>
+            )}
+            {activeBooking.insurance_plus === true && (
+              <Text style={styles.bookingLine}>Insurance Plus requested</Text>
+            )}
+            {Number(activeBooking.rain_tip) > 0 && (
+              <Text style={styles.bookingLine}>Rain tip: ₱{Number(activeBooking.rain_tip).toFixed(2)}</Text>
+            )}
+            {!!activeBooking.promo_code && (
+              <Text style={styles.bookingLine}>Promo applied: {activeBooking.promo_code}</Text>
+            )}
+            {!!activeBooking.trip_notes && (
+              <Text style={styles.bookingLine}>Passenger note: {activeBooking.trip_notes}</Text>
+            )}
             <View style={styles.statusBox}>
               <Text style={styles.statusText}>Status: {activeBooking.status}</Text>
             </View>
@@ -268,7 +284,20 @@ export default function DriverHomeScreen() {
                   <Text style={styles.fare}>{booking.fare}</Text>
                 </View>
                 <Text style={styles.bookingLine}>Pickup: {booking.pickup}</Text>
-                <Text style={styles.bookingLine}>Destination will appear after passenger pickup.</Text>
+                <Text style={styles.bookingLine}>Destination: {booking.destination}</Text>
+                <Text style={styles.bookingLine}>Payment: {booking.payment_method || "Cash"}</Text>
+                {booking.raincoat_requested === true && (
+                  <Text style={styles.bookingLine}>Raincoat requested • ₱{Number(booking.raincoat_fee || 19).toFixed(2)}</Text>
+                )}
+                {booking.insurance_plus === true && (
+                  <Text style={styles.bookingLine}>Insurance Plus requested</Text>
+                )}
+                {Number(booking.rain_tip) > 0 && (
+                  <Text style={styles.bookingLine}>Rain tip: ₱{Number(booking.rain_tip).toFixed(2)}</Text>
+                )}
+                {!!booking.trip_notes && (
+                  <Text style={styles.bookingLine}>Note: {booking.trip_notes}</Text>
+                )}
                 <TouchableOpacity style={styles.bookButton} onPress={() => handleAcceptBooking(booking.id)}>
                   <Text style={styles.bookButtonText}>Accept Booking</Text>
                 </TouchableOpacity>
