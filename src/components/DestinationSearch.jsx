@@ -1,5 +1,5 @@
 import React from "react";
-import { ActivityIndicator, StyleSheet, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 export default function DestinationSearch({ value, onChangeText, onSearch, loading, disabled, theme, searchTarget, onTargetChange }) {
