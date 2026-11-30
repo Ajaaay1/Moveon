@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Modal,
-  PanResponder,
   ScrollView,
   StyleSheet,
   Text,
@@ -97,17 +97,16 @@ export default function BookingBottomSheet(p) {
   const [activeModal, setActiveModal] = useState(null);
   const dark = p.theme?.background === "#0b1220";
 
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dy) > 8,
-        onPanResponderRelease: (_, gesture) => {
-          if (gesture.dy < -24) p.onToggleExpanded(true);
-          if (gesture.dy > 24) p.onToggleExpanded(false);
-        },
-      }),
-    [p.onToggleExpanded]
-  );
+  const sheetTranslateY = useRef(new Animated.Value(0)).current;
+  const [sheetHeight, setSheetHeight] = useState(0);
+
+  useEffect(() => {
+    Animated.timing(sheetTranslateY, {
+      toValue: p.selectionTarget ? sheetHeight : 0,
+      duration: 240,
+      useNativeDriver: true,
+    }).start();
+  }, [p.selectionTarget, sheetHeight, sheetTranslateY]);
 
   const pickupLabel = splitLocationLabel(p.pickupText, "Choose pickup location");
   const destinationLabel = splitLocationLabel(p.destinationText, "Choose drop-off location");
@@ -121,39 +120,23 @@ export default function BookingBottomSheet(p) {
     !p.isSubmitting;
 
   return (
-    <View
+    <Animated.View
+      onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
+      pointerEvents={p.selectionTarget ? "none" : "auto"}
       style={[
         styles.sheet,
         dark && styles.darkSheet,
-        { maxHeight: p.bookingStep === "locations" ? (p.sheetExpanded ? "89%" : "52%") : (p.sheetExpanded ? "89%" : 112) },
+        {
+          height: "52%",
+          maxHeight: "52%",
+          transform: [{ translateY: sheetTranslateY }],
+        },
       ]}
     >
-      <View {...pan.panHandlers} style={styles.dragArea}>
-        <View style={styles.handle} />
-        {p.bookingStep === "service" && !p.sheetExpanded ? (
-          <TouchableOpacity
-            style={styles.collapsedRow}
-            onPress={() => p.onToggleExpanded(true)}
-            activeOpacity={0.85}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.collapsedTitle, dark && styles.darkText]}>Choose a ride</Text>
-              <Text style={[styles.collapsedSubtitle, dark && styles.darkMuted]}>Select service and set your trip</Text>
-            </View>
-            <View style={styles.collapsedArrow}>
-              <Ionicons name="chevron-up" size={21} color={BLUE} />
-            </View>
-          </TouchableOpacity>
-        ) : p.bookingStep === "service" ? (
+      <View style={styles.dragArea}>
+        {p.bookingStep === "service" ? (
           <View style={styles.serviceHeading}>
             <Text style={styles.serviceHeadingTitle}>Hi! Anong trip natin?</Text>
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={() => p.onToggleExpanded(false)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="close" size={25} color={TEXT} />
-            </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.bookingHeading}>
@@ -161,18 +144,11 @@ export default function BookingBottomSheet(p) {
               <Text style={[styles.eyebrow, dark && styles.darkMuted]}>MOVEON • PASSENGER</Text>
               <Text style={[styles.bookingTitle, dark && styles.darkText]}>Book a ride</Text>
             </View>
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={() => p.onToggleExpanded(false)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="chevron-down" size={22} color={BLUE} />
-            </TouchableOpacity>
           </View>
         )}
       </View>
 
-      {p.bookingStep === "locations" || p.sheetExpanded ? (
+      <ScrollView
         <ScrollView
           style={[styles.scroll, dark && styles.darkScroll]}
           contentContainerStyle={styles.content}
@@ -494,8 +470,7 @@ export default function BookingBottomSheet(p) {
               </TouchableOpacity>
             </>
           )}
-        </ScrollView>
-      ) : null}
+      </ScrollView>
 
       <Modal
         visible={activeModal !== null}
@@ -618,7 +593,7 @@ export default function BookingBottomSheet(p) {
           </View>
         </View>
       </Modal>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -670,7 +645,7 @@ const styles = StyleSheet.create({
   collapsedTitle: { color: TEXT, fontSize: 18, fontWeight: "900" },
   collapsedSubtitle: { color: MUTED, fontSize: 10, marginTop: 3 },
   collapsedArrow: { width: 39, height: 39, borderRadius: 20, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
-  scroll: { flexGrow: 0 },
+  scroll: { flex: 1 },
   content: { paddingHorizontal: 18, paddingTop: 15, paddingBottom: 22 },
   sectionHeading: { marginBottom: 12 },
   sectionTitle: { color: MUTED, fontSize: 15, fontWeight: "800" },
