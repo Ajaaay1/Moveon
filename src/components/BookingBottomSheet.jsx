@@ -102,11 +102,11 @@ export default function BookingBottomSheet(p) {
 
   useEffect(() => {
     Animated.timing(sheetTranslateY, {
-      toValue: p.selectionTarget ? sheetHeight : 0,
+      toValue: p.selectionTarget || p.searchOnMapActive ? sheetHeight : 0,
       duration: 240,
       useNativeDriver: true,
     }).start();
-  }, [p.selectionTarget, sheetHeight, sheetTranslateY]);
+  }, [p.selectionTarget, p.searchOnMapActive, sheetHeight, sheetTranslateY]);
 
   const pickupLabel = splitLocationLabel(p.pickupText, "Choose pickup location");
   const destinationLabel = splitLocationLabel(p.destinationText, "Choose drop-off location");
