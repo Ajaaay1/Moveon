@@ -1,10 +1,12 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Modal,
   PanResponder,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -91,16 +93,9 @@ function MapAction({ icon, label, onPress, secondary, loading }) {
   );
 }
 
-function ComingSoonAction({ icon, label }) {
-  return (
-    <View style={styles.paymentActionDisabled}>
-      <Ionicons name={icon} size={18} color="#9AA6B2" />
-      <Text style={styles.paymentActionDisabledText}>{label}</Text>
-    </View>
-  );
-}
-
 export default function BookingBottomSheet(p) {
+  const [activeModal, setActiveModal] = useState(null);
+
   const pan = useMemo(
     () =>
       PanResponder.create({
@@ -298,14 +293,36 @@ export default function BookingBottomSheet(p) {
                 </View>
 
                 <View style={styles.paymentRow}>
-                  <View style={styles.paymentAction}>
+                  <TouchableOpacity
+                    style={styles.paymentAction}
+                    onPress={() => setActiveModal("payment")}
+                    activeOpacity={0.75}
+                  >
                     <Ionicons name="cash" size={19} color={BLUE} />
-                    <Text style={styles.paymentActionText}>Cash</Text>
-                  </View>
+                    <Text style={styles.paymentActionText}>{p.paymentMethod || "Cash"}</Text>
+                  </TouchableOpacity>
                   <View style={styles.paymentDivider} />
-                  <ComingSoonAction icon="ticket-outline" label="Promo" />
+                  <TouchableOpacity
+                    style={styles.paymentAction}
+                    onPress={() => setActiveModal("promo")}
+                    activeOpacity={0.75}
+                  >
+                    <Ionicons name="ticket" size={18} color={p.appliedPromo ? BLUE : "#8A98A6"} />
+                    <Text style={styles.paymentActionText}>
+                      {p.appliedPromo ? "Promo ✓" : "Promo"}
+                    </Text>
+                  </TouchableOpacity>
                   <View style={styles.paymentDivider} />
-                  <ComingSoonAction icon="document-text-outline" label="Notes" />
+                  <TouchableOpacity
+                    style={styles.paymentAction}
+                    onPress={() => setActiveModal("notes")}
+                    activeOpacity={0.75}
+                  >
+                    <Ionicons name="document-text-outline" size={18} color={p.tripNotes ? BLUE : "#8A98A6"} />
+                    <Text style={styles.paymentActionText}>
+                      {p.tripNotes ? "Notes ✓" : "Notes"}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               </View>
 
@@ -319,27 +336,48 @@ export default function BookingBottomSheet(p) {
                 </View>
                 <Text style={styles.comingSoonText}>Coming soon</Text>
               </View>
-              <View style={styles.addOnCard}>
+              <TouchableOpacity
+                style={[styles.addOnCard, p.insurancePlus && styles.addOnCardSelected]}
+                onPress={p.onToggleInsurancePlus}
+                activeOpacity={0.8}
+              >
                 <View style={styles.addOnIcon}>
                   <Ionicons name="shield-checkmark-outline" size={23} color={BLUE} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.addOnTitle}>Insurance Plus</Text>
-                  <Text style={styles.addOnSubtitle}>Optional ride protection</Text>
+                  <Text style={styles.addOnSubtitle}>Attach an insurance request to this booking</Text>
                 </View>
-                <Ionicons name="lock-closed-outline" size={16} color="#9AA6B2" />
-              </View>
-              <View style={styles.raincoatCard}>
+                <Ionicons
+                  name={p.insurancePlus ? "checkbox" : "square-outline"}
+                  size={21}
+                  color={p.insurancePlus ? BLUE : "#9AA6B2"}
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.raincoatCard, p.raincoatRequested && styles.addOnCardSelected]}
+                onPress={p.onToggleRaincoat}
+                activeOpacity={0.8}
+                disabled={p.selectedService !== "Motorcycle"}
+              >
                 <View style={styles.raincoatIcon}>
                   <Ionicons name="bicycle-outline" size={22} color={BLUE} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.addOnTitle}>Rent-A-Raincoat</Text>
-                  <Text style={styles.addOnSubtitle}>Motorcycle weather add-on</Text>
+                  <Text style={styles.addOnSubtitle}>
+                    {p.selectedService === "Motorcycle"
+                      ? "Add a raincoat request for your rider"
+                      : "Available for Motorcycle rides only"}
+                  </Text>
                 </View>
                 <Text style={styles.raincoatPrice}>₱19.00</Text>
-                <Ionicons name="lock-closed-outline" size={15} color="#9AA6B2" />
-              </View>
+                <Ionicons
+                  name={p.raincoatRequested ? "checkbox" : "square-outline"}
+                  size={21}
+                  color={p.raincoatRequested ? BLUE : "#9AA6B2"}
+                />
+              </TouchableOpacity>
 
               <View style={styles.rainTipCard}>
                 <View style={styles.rainTipHeader}>
@@ -348,16 +386,30 @@ export default function BookingBottomSheet(p) {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rainTipTitle}>Add a Rain Tip</Text>
-                    <Text style={styles.rainTipSubtitle}>Help your rider get to you faster</Text>
+                    <Text style={styles.rainTipSubtitle}>Optional amount added to your cash total</Text>
                   </View>
-                  <Text style={styles.comingSoonText}>Coming soon</Text>
+                  {p.rainTip > 0 && (
+                    <TouchableOpacity onPress={() => p.onSelectRainTip(0)}>
+                      <Text style={styles.clearTipText}>Remove</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
                 <View style={styles.tipOptions}>
-                  {["₱20", "₱30", "₱50", "₱100"].map((amount) => (
-                    <View key={amount} style={styles.tipOptionDisabled}>
-                      <Text style={styles.tipOptionText}>{amount}</Text>
-                    </View>
-                  ))}
+                  {[20, 30, 50, 100].map((amount) => {
+                    const selected = Number(p.rainTip) === amount;
+                    return (
+                      <TouchableOpacity
+                        key={amount}
+                        style={[styles.tipOption, selected && styles.tipOptionSelected]}
+                        onPress={() => p.onSelectRainTip(selected ? 0 : amount)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.tipOptionText, selected && styles.tipOptionTextSelected]}>
+                          ₱{amount}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </View>
 
@@ -378,7 +430,7 @@ export default function BookingBottomSheet(p) {
                   </TouchableOpacity>
                   <Text style={styles.fareAmount}>
                     {p.distance > 0 && !p.routeError
-                      ? "₱" + p.estimatedFare.toFixed(2)
+                      ? "₱" + Number(p.totalFare ?? p.estimatedFare).toFixed(2)
                       : "—"}
                   </Text>
                 </View>
@@ -387,11 +439,32 @@ export default function BookingBottomSheet(p) {
                     {p.isCalculatingRoute
                       ? "Calculating road route..."
                       : p.distance > 0
-                        ? p.distance.toFixed(2) + " km • Cash payment after ride"
+                        ? p.distance.toFixed(2) + " km • " + (p.paymentMethod || "Cash")
                         : "Pin both locations to calculate fare"}
                   </Text>
                   <Text style={styles.fareRate}>₱50 base + ₱25/km</Text>
                 </View>
+                {p.promoDiscount > 0 && (
+                  <View style={styles.fareLine}>
+                    <Text style={styles.fareLineLabel}>Promo discount</Text>
+                    <Text style={styles.fareDiscount}>-₱{p.promoDiscount.toFixed(2)}</Text>
+                  </View>
+                )}
+                {p.raincoatRequested && (
+                  <View style={styles.fareLine}>
+                    <Text style={styles.fareLineLabel}>Rent-A-Raincoat</Text>
+                    <Text style={styles.fareLineValue}>₱{Number(p.raincoatFee || 19).toFixed(2)}</Text>
+                  </View>
+                )}
+                {p.rainTip > 0 && (
+                  <View style={styles.fareLine}>
+                    <Text style={styles.fareLineLabel}>Rain tip</Text>
+                    <Text style={styles.fareLineValue}>₱{Number(p.rainTip).toFixed(2)}</Text>
+                  </View>
+                )}
+                {!!p.appliedPromo && (
+                  <Text style={styles.appliedPromoLabel}>Promo applied: {p.appliedPromo.code}</Text>
+                )}
                 {!!p.routeError && <Text style={styles.routeError}>{p.routeError}</Text>}
               </View>
 
@@ -411,6 +484,128 @@ export default function BookingBottomSheet(p) {
           )}
         </ScrollView>
       )}
+
+      <Modal
+        visible={activeModal !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setActiveModal(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {activeModal === "payment"
+                  ? "Payment method"
+                  : activeModal === "promo"
+                    ? "Apply promo code"
+                    : "Trip notes"}
+              </Text>
+              <TouchableOpacity onPress={() => setActiveModal(null)} style={styles.modalClose}>
+                <Ionicons name="close" size={22} color={TEXT} />
+              </TouchableOpacity>
+            </View>
+
+            {activeModal === "payment" && (
+              <View style={styles.modalBody}>
+                <TouchableOpacity
+                  style={styles.paymentChoiceSelected}
+                  onPress={() => {
+                    p.onSelectPaymentMethod("Cash");
+                    setActiveModal(null);
+                  }}
+                >
+                  <Ionicons name="cash-outline" size={22} color={BLUE} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.modalOptionTitle}>Cash</Text>
+                    <Text style={styles.modalOptionSubtitle}>Pay the driver after the ride</Text>
+                  </View>
+                  <Ionicons name="checkmark-circle" size={21} color={BLUE} />
+                </TouchableOpacity>
+                <View style={styles.paymentChoiceDisabled}>
+                  <Ionicons name="card-outline" size={22} color="#A3ADB8" />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.modalOptionTitleDisabled}>GCash / Card</Text>
+                    <Text style={styles.modalOptionSubtitle}>Online payment is not connected yet</Text>
+                  </View>
+                  <Text style={styles.comingSoonText}>Unavailable</Text>
+                </View>
+              </View>
+            )}
+
+            {activeModal === "promo" && (
+              <View style={styles.modalBody}>
+                <Text style={styles.modalDescription}>
+                  Enter an active Moveon promo code. The discount is applied to the ride fare.
+                </Text>
+                <TextInput
+                  style={styles.modalInput}
+                  value={p.promoCodeInput}
+                  onChangeText={p.onChangePromoCode}
+                  placeholder="Enter promo code"
+                  placeholderTextColor="#84909C"
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  editable={!p.isApplyingPromo}
+                />
+                {!!p.promoStatus && (
+                  <Text style={[
+                    styles.promoStatus,
+                    p.appliedPromo ? styles.promoStatusSuccess : styles.promoStatusError,
+                  ]}>
+                    {p.promoStatus}
+                  </Text>
+                )}
+                <View style={styles.modalButtonRow}>
+                  {!!p.appliedPromo && (
+                    <TouchableOpacity style={styles.modalSecondaryButton} onPress={p.onRemovePromo}>
+                      <Text style={styles.modalSecondaryText}>Remove</Text>
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity
+                    style={styles.modalPrimaryButton}
+                    onPress={p.onApplyPromo}
+                    disabled={p.isApplyingPromo}
+                    activeOpacity={0.85}
+                  >
+                    {p.isApplyingPromo ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.modalPrimaryText}>Apply code</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
+            {activeModal === "notes" && (
+              <View style={styles.modalBody}>
+                <Text style={styles.modalDescription}>
+                  Add a short instruction for your driver, such as a landmark or pickup reminder.
+                </Text>
+                <TextInput
+                  style={[styles.modalInput, styles.notesInput]}
+                  value={p.tripNotes}
+                  onChangeText={p.onChangeTripNotes}
+                  placeholder="Example: Wait near the main gate."
+                  placeholderTextColor="#84909C"
+                  multiline
+                  maxLength={250}
+                  textAlignVertical="top"
+                />
+                <Text style={styles.notesCount}>{(p.tripNotes || "").length}/250</Text>
+                <TouchableOpacity
+                  style={styles.modalPrimaryButton}
+                  onPress={() => setActiveModal(null)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.modalPrimaryText}>Save notes</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
