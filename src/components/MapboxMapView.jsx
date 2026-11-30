@@ -271,6 +271,18 @@ export default function MapboxMapView({
 
     if (message.type === "ready") {
       isReadyRef.current = true;
+      const latestData = {
+        currentLocation,
+        currentLocationTitle,
+        pickupLocation,
+        destination,
+        routeCoordinates,
+      };
+      webViewRef.current?.injectJavaScript(
+        "window.moveonApply && window.moveonApply(" +
+          JSON.stringify(latestData) +
+          "); true;"
+      );
       if (pendingCameraRef.current) {
         const pending = pendingCameraRef.current;
         pendingCameraRef.current = null;
