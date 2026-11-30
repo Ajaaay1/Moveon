@@ -9,24 +9,24 @@ export default function MapSelectionHint({ target, onCancel, theme }) {
 
   return (
     <View pointerEvents="box-none" style={styles.wrapper}>
-      <View style={styles.banner}>
-        <View style={styles.iconWrap}>
+      <View style={[styles.banner, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={[styles.iconWrap, { backgroundColor: theme.accentSoft }]}>
           <Ionicons
             name={isPickup ? "navigate-outline" : "location-outline"}
             size={19}
-            color="#0284C7"
+            color={theme.accent}
           />
         </View>
         <View style={styles.copy}>
-          <Text style={styles.title}>
+          <Text style={[styles.title, { color: theme.text }]}>
             Pin your {isPickup ? "pickup" : "destination"}
           </Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.subtitle, { color: theme.muted }]}>
             Tap the exact spot on the map
           </Text>
         </View>
         <TouchableOpacity onPress={onCancel} activeOpacity={0.75} style={styles.cancel}>
-          <Ionicons name="close" size={20} color="#64748B" />
+          <Ionicons name="close" size={20} color={theme.muted} />
         </TouchableOpacity>
       </View>
     </View>
