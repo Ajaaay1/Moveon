@@ -70,6 +70,6 @@ const styles = StyleSheet.create({
   },
   copy: { flex: 1, marginLeft: 10 },
   title: { color: "#0F172A", fontSize: 14, fontWeight: "800" },
-  subtitle: { color: "#64748B", fontSize: 11, marginTop: 3 },
+  subtitle: { color: "#64748B", fontSize: 12, marginTop: 3 },
   cancel: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
 });
