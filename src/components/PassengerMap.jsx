@@ -27,7 +27,7 @@ export default function PassengerMap({
       ref={mapRef}
       style={{ flex: 1 }}
       initialRegion={initialRegion || DEFAULT_REGION}
-      onMapPress={onMapPress}
+      onPress={onMapPress}
       onMapReady={() => {
         if (initialRegion) {
           mapRef.current?.animateToRegion(initialRegion, 350);
