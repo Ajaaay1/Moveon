@@ -12,6 +12,8 @@ import BookingConfirmModal from "../components/BookingConfirmModal";
 import usePassengerBooking from "../hooks/usePassengerBooking";
 import { supabase } from "../lib/supabase";
 
+const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
+
 export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -21,6 +23,7 @@ export default function HomeScreen() {
   const [recentTrips, setRecentTrips] = useState([]);
   const [searchFocusRequest, setSearchFocusRequest] = useState(0);
   const [searchOnMapActive, setSearchOnMapActive] = useState(false);
+  const [liveRideRouteCoordinates, setLiveRideRouteCoordinates] = useState([]);
   const { currentUser, authLoading, activeBooking, createBooking, clearBooking, submitRiderRating, theme } = useContext(AuthContext);
 
   useEffect(() => {
@@ -61,6 +64,79 @@ export default function HomeScreen() {
     submitRiderRating, selectedService, setBookingStep, setSearchOnMapActive,
   });
 
+  useEffect(() => {
+    if (!activeBooking) {
+      setLiveRideRouteCoordinates([]);
+      return undefined;
+    }
+
+    const driver = activeBooking.driverCoords;
+    const target = activeBooking.status === "Passenger Picked Up"
+      ? activeBooking.destinationCoords
+      : ["Proceed to Pick Up", "Arrived at Pick Up"].includes(activeBooking.status)
+        ? activeBooking.pickupCoords
+        : null;
+
+    if (
+      !MAPBOX_ACCESS_TOKEN ||
+      !driver ||
+      !target ||
+      !Number.isFinite(Number(driver.latitude)) ||
+      !Number.isFinite(Number(driver.longitude)) ||
+      !Number.isFinite(Number(target.latitude)) ||
+      !Number.isFinite(Number(target.longitude))
+    ) {
+      setLiveRideRouteCoordinates([]);
+      return undefined;
+    }
+
+    let active = true;
+    const fetchLiveRideRoute = async () => {
+      try {
+        const url =
+          "https://api.mapbox.com/directions/v5/mapbox/driving/" +
+          Number(driver.longitude) + "," + Number(driver.latitude) + ";" +
+          Number(target.longitude) + "," + Number(target.latitude) +
+          "?geometries=geojson&access_token=" + MAPBOX_ACCESS_TOKEN;
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!active) return;
+        if (response.ok && data.routes?.length) {
+          setLiveRideRouteCoordinates(
+            data.routes[0].geometry.coordinates.map((coordinate) => ({
+              latitude: coordinate[1],
+              longitude: coordinate[0],
+            }))
+          );
+        } else {
+          setLiveRideRouteCoordinates([]);
+        }
+      } catch (error) {
+        if (active) {
+          console.warn("Passenger live route could not be loaded:", error.message);
+          setLiveRideRouteCoordinates([]);
+        }
+      }
+    };
+
+    fetchLiveRideRoute();
+    return () => {
+      active = false;
+    };
+  }, [
+    activeBooking?.id,
+    activeBooking?.status,
+    activeBooking?.driverCoords?.latitude,
+    activeBooking?.driverCoords?.longitude,
+    activeBooking?.pickupCoords?.latitude,
+    activeBooking?.pickupCoords?.longitude,
+    activeBooking?.destinationCoords?.latitude,
+    activeBooking?.destinationCoords?.longitude,
+  ]);
+
+
+
 
   if (authLoading) return null;
   if (!currentUser) return <Redirect href="/login" />;
@@ -71,9 +147,24 @@ export default function HomeScreen() {
       <PassengerMap
         mapRef={mapRef}
         initialRegion={ride.initialRegion}
-        currentLocation={ride.currentLocation}
-        destination={ride.destination}
-        routeCoordinates={ride.routeCoordinates}
+        currentLocation={activeBooking ? activeBooking.driverCoords : ride.currentLocation}
+        currentLocationTitle={activeBooking ? "Rider location" : "Pickup location"}
+        pickupLocation={activeBooking?.pickupCoords || null}
+        destination={
+          activeBooking
+            ? activeBooking.status === "Passenger Picked Up" || activeBooking.status === "Drop Off / Complete"
+              ? activeBooking.destinationCoords
+              : null
+            : ride.destination
+        }
+        routeCoordinates={activeBooking ? liveRideRouteCoordinates : ride.routeCoordinates}
+        followTarget={
+          activeBooking
+            ? activeBooking.status === "Passenger Picked Up"
+              ? activeBooking.destinationCoords
+              : activeBooking.pickupCoords
+            : null
+        }
         onMapPress={ride.handleMapPress}
         theme={screenTheme}
       />
