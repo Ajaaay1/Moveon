@@ -16,6 +16,10 @@ alter table public.driver_profiles
   add constraint driver_profiles_verification_status_check
   check (verification_status in ('pending', 'approved', 'rejected'));
 
+update public.driver_profiles
+set is_online = false, auto_accept = false
+where verification_status <> 'approved';
+
 -- A driver may edit their own permitted fields, but cannot turn online unless
 -- their application has been approved. Column grants still control which
 -- fields can be changed by authenticated clients.
