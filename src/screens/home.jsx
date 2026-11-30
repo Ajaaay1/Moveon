@@ -112,6 +112,26 @@ export default function HomeScreen() {
             selectionTarget={ride.selectionTarget}
             distance={ride.distance}
             estimatedFare={ride.estimatedFare}
+            totalFare={ride.totalFare}
+            paymentMethod={ride.paymentMethod}
+            onSelectPaymentMethod={ride.setPaymentMethod}
+            tripNotes={ride.tripNotes}
+            onChangeTripNotes={ride.setTripNotes}
+            promoCodeInput={ride.promoCodeInput}
+            onChangePromoCode={ride.setPromoCodeInput}
+            appliedPromo={ride.appliedPromo}
+            promoDiscount={ride.promoDiscount}
+            promoStatus={ride.promoStatus}
+            isApplyingPromo={ride.isApplyingPromo}
+            onApplyPromo={ride.handleApplyPromo}
+            onRemovePromo={ride.handleRemovePromo}
+            insurancePlus={ride.insurancePlus}
+            onToggleInsurancePlus={() => ride.setInsurancePlus((value) => !value)}
+            raincoatRequested={ride.raincoatRequested}
+            onToggleRaincoat={() => ride.setRaincoatRequested((value) => !value)}
+            raincoatFee={ride.raincoatFee}
+            rainTip={ride.rainTip}
+            onSelectRainTip={ride.setRainTip}
             isCalculatingRoute={ride.isCalculatingRoute}
             routeError={ride.routeError}
             isSubmitting={ride.isSubmittingBooking}
