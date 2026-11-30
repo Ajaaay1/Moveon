@@ -106,15 +106,7 @@ export default function DriverHomeScreen() {
           };
           setHasLocationPermission(true);
           updateDriverRegion(nextRegion);
-          if (mapReady && !didCenterOnFirstFix.current) {
-            mapCameraRef.current?.setCamera({
-              centerCoordinate: [nextRegion.longitude, nextRegion.latitude],
-              zoomLevel: 15,
-              animationDuration: 550,
-              animationMode: "easeTo",
-            });
-            didCenterOnFirstFix.current = true;
-          }
+
         }
 
         const subscription = await Location.watchPositionAsync(
@@ -154,6 +146,20 @@ export default function DriverHomeScreen() {
       locationSubscription?.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (!mapReady || !hasLocationPermission || didCenterOnFirstFix.current) return;
+    mapCameraRef.current?.setCamera({
+      centerCoordinate: [
+        latestRegionRef.current.longitude,
+        latestRegionRef.current.latitude,
+      ],
+      zoomLevel: 15,
+      animationDuration: 550,
+      animationMode: "easeTo",
+    });
+    didCenterOnFirstFix.current = true;
+  }, [mapReady, hasLocationPermission]);
 
   // Before pickup, route to the passenger. After pickup, route to the destination.
   useEffect(() => {
