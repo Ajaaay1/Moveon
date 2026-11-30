@@ -582,7 +582,20 @@ export const AuthProvider = ({ children }) => {
   };
 
   const createBooking = async (booking) => {
-    if (!session?.user?.id) return { success: false, message: "Please log in again." };
+    if (!session?.user?.id || currentUser?.role !== "passenger") {
+      return { success: false, message: "Please log in with a passenger account." };
+    }
+    if (
+      !booking?.pickupCoords ||
+      !booking?.destinationCoords ||
+      !booking?.distance ||
+      !booking?.fare
+    ) {
+      return {
+        success: false,
+        message: "A valid pickup, destination, road distance, and calculated fare are required before booking.",
+      };
+    }
 
     const { data, error } = await supabase
       .from("bookings")
@@ -594,8 +607,8 @@ export const AuthProvider = ({ children }) => {
         destination: booking.destinationText || booking.destination || "Selected Destination",
         pickup_coords: booking.pickupCoords || null,
         destination_coords: booking.destinationCoords || null,
-        fare: booking.fare || "₱120.00",
-        distance: booking.distance || "3.5 km",
+        fare: booking.fare,
+        distance: booking.distance,
         status: "searching",
       })
       .select("*")
