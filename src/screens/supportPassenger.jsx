@@ -353,7 +353,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   headerTitle: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: "bold",
     color: isDark ? "#e2e8ed" : "#0f172a",
   },
@@ -382,7 +382,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   welcomeTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "bold",
     color: isDark ? "#e2e8ed" : "#0f172a",
     marginBottom: 8,
@@ -397,7 +397,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: "bold",
     color: isDark ? "#e2e8ed" : "#0f172a",
     marginBottom: 7,
@@ -405,7 +405,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   sectionDescription: {
-    fontSize: 13,
+    fontSize: 14,
     color: isDark ? "#a1adb9" : "#64748b",
     marginBottom: 16,
   },
@@ -443,7 +443,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   contactValue: {
-    fontSize: 13,
+    fontSize: 14,
     color: isDark ? "#a1adb9" : "#64748b",
   },
 
@@ -482,7 +482,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   answerText: {
-    fontSize: 13,
+    fontSize: 14,
     color: isDark ? "#a1adb9" : "#64748b",
     lineHeight: 21,
   },
@@ -497,7 +497,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   helpTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "bold",
     color: isDark ? "#e2e8ed" : "#0f172a",
     marginTop: 12,
@@ -505,7 +505,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
 
   helpDescription: {
-    fontSize: 13,
+    fontSize: 14,
     color: isDark ? "#a1adb9" : "#64748b",
     textAlign: "center",
     lineHeight: 21,
@@ -532,7 +532,7 @@ const createStyles = (isDark) => StyleSheet.create({
   footerText: {
     textAlign: "center",
     marginTop: 25,
-    fontSize: 12,
+    fontSize: 13,
     color: isDark ? "#90a0b5" : "#94a3b8",
   },
 });
