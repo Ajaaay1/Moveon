@@ -329,6 +329,17 @@ export default function BookingBottomSheet(p) {
                 </View>
                 <Ionicons name="lock-closed-outline" size={16} color="#9AA6B2" />
               </View>
+              <View style={styles.raincoatCard}>
+                <View style={styles.raincoatIcon}>
+                  <Ionicons name="bicycle-outline" size={22} color={BLUE} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.addOnTitle}>Rent-A-Raincoat</Text>
+                  <Text style={styles.addOnSubtitle}>Motorcycle weather add-on</Text>
+                </View>
+                <Text style={styles.raincoatPrice}>₱19.00</Text>
+                <Ionicons name="lock-closed-outline" size={15} color="#9AA6B2" />
+              </View>
 
               <View style={styles.rainTipCard}>
                 <View style={styles.rainTipHeader}>
@@ -513,6 +524,9 @@ const styles = StyleSheet.create({
   addOnIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
   addOnTitle: { color: TEXT, fontSize: 12, fontWeight: "900" },
   addOnSubtitle: { color: MUTED, fontSize: 9, marginTop: 3 },
+  raincoatCard: { minHeight: 60, borderRadius: 15, borderWidth: 1, borderColor: BORDER, backgroundColor: "#FFFFFF", flexDirection: "row", alignItems: "center", paddingHorizontal: 10, gap: 9, marginTop: 8, opacity: 0.82 },
+  raincoatIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
+  raincoatPrice: { color: TEXT, fontSize: 11, fontWeight: "900" },
   rainTipCard: { backgroundColor: "#F7FAFC", borderRadius: 16, padding: 12, marginTop: 13 },
   rainTipHeader: { flexDirection: "row", alignItems: "center", gap: 9 },
   rainTipIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: PALE_BLUE, alignItems: "center", justifyContent: "center" },
