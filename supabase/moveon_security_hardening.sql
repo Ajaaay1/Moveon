@@ -52,6 +52,36 @@ with check (
   )
 );
 
+-- Changing license, plate, or vehicle details requires a fresh approval.
+create or replace function private.reset_driver_approval_on_details_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.license_id is distinct from old.license_id
+    or new.plate_number is distinct from old.plate_number
+    or new.vehicle_type is distinct from old.vehicle_type then
+    new.verification_status := 'pending';
+    new.is_online := false;
+    new.auto_accept := false;
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function private.reset_driver_approval_on_details_change()
+  from public, anon, authenticated;
+
+drop trigger if exists reset_driver_approval_after_details_change
+  on public.driver_profiles;
+create trigger reset_driver_approval_after_details_change
+before update of license_id, plate_number, vehicle_type
+on public.driver_profiles
+for each row
+execute function private.reset_driver_approval_on_details_change();
+
 -- Only approved and online drivers can discover unassigned requests.
 drop policy if exists "Passengers and available drivers read bookings"
   on public.bookings;
