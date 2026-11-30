@@ -37,6 +37,17 @@ const mapBooking = (row) => ({
   pickupCoords: row.pickup_coords,
   destinationCoords: row.destination_coords,
   destination: row.destination,
+  driverCoords:
+    Number.isFinite(Number(row.driver_latitude)) &&
+    Number.isFinite(Number(row.driver_longitude)) &&
+    row.driver_latitude !== null &&
+    row.driver_longitude !== null
+      ? {
+          latitude: Number(row.driver_latitude),
+          longitude: Number(row.driver_longitude),
+        }
+      : null,
+  driverLocationUpdatedAt: row.driver_location_updated_at || null,
   status: ({
     searching: "Waiting for driver",
     accepted: "Proceed to Pick Up",
