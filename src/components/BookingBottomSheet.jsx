@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
   Modal,
+  PanResponder,
   ScrollView,
   StyleSheet,
   Text,
@@ -98,15 +99,66 @@ export default function BookingBottomSheet(p) {
   const dark = p.theme?.background === "#0b1220";
 
   const sheetTranslateY = useRef(new Animated.Value(0)).current;
+  const dragStartY = useRef(0);
   const [sheetHeight, setSheetHeight] = useState(0);
+  const [isSheetExpanded, setIsSheetExpanded] = useState(true);
+  const collapsedOffset = Math.max(0, sheetHeight - 112);
+  const isMapSelectionActive = !!p.selectionTarget || !!p.searchOnMapActive;
 
   useEffect(() => {
-    Animated.timing(sheetTranslateY, {
-      toValue: p.selectionTarget || p.searchOnMapActive ? sheetHeight : 0,
-      duration: 240,
+    const targetY = isMapSelectionActive
+      ? sheetHeight
+      : isSheetExpanded
+        ? 0
+        : collapsedOffset;
+
+    Animated.spring(sheetTranslateY, {
+      toValue: targetY,
       useNativeDriver: true,
+      speed: 18,
+      bounciness: 0,
     }).start();
-  }, [p.selectionTarget, p.searchOnMapActive, sheetHeight, sheetTranslateY]);
+  }, [
+    isMapSelectionActive,
+    isSheetExpanded,
+    sheetHeight,
+    collapsedOffset,
+    sheetTranslateY,
+  ]);
+
+  const sheetPanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          !isMapSelectionActive &&
+          Math.abs(gesture.dy) > 6 &&
+          Math.abs(gesture.dy) > Math.abs(gesture.dx),
+        onPanResponderGrant: () => {
+          dragStartY.current = isSheetExpanded ? 0 : collapsedOffset;
+        },
+        onPanResponderMove: (_, gesture) => {
+          if (isMapSelectionActive) return;
+          const nextY = Math.max(
+            0,
+            Math.min(collapsedOffset, dragStartY.current + gesture.dy)
+          );
+          sheetTranslateY.setValue(nextY);
+        },
+        onPanResponderRelease: (_, gesture) => {
+          if (isMapSelectionActive) return;
+
+          if (gesture.dy < -24 || gesture.vy < -0.35) {
+            setIsSheetExpanded(true);
+          } else if (gesture.dy > 24 || gesture.vy > 0.35) {
+            setIsSheetExpanded(false);
+          } else {
+            const currentY = dragStartY.current + gesture.dy;
+            setIsSheetExpanded(currentY < collapsedOffset / 2);
+          }
+        },
+      }),
+    [collapsedOffset, isMapSelectionActive, isSheetExpanded, sheetTranslateY]
+  );
 
   const pickupLabel = splitLocationLabel(p.pickupText, "Choose pickup location");
   const destinationLabel = splitLocationLabel(p.destinationText, "Choose drop-off location");
@@ -133,7 +185,8 @@ export default function BookingBottomSheet(p) {
         },
       ]}
     >
-      <View style={styles.dragArea}>
+      <View {...sheetPanResponder.panHandlers} style={styles.dragArea}>
+        <View style={styles.handle} />
         {p.bookingStep === "service" ? (
           <View style={styles.serviceHeading}>
             <Text style={styles.serviceHeadingTitle}>Hi! Anong trip natin?</Text>
