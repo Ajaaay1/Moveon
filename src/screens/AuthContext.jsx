@@ -555,6 +555,19 @@ export const AuthProvider = ({ children }) => {
       return { success: false, message: "Only logged-in drivers can change availability." };
     }
 
+    if (
+      changes.is_online === true &&
+      (
+        !currentUser?.driverProfile?.vehicle_type?.trim() ||
+        !currentUser?.driverProfile?.plate_number?.trim()
+      )
+    ) {
+      return {
+        success: false,
+        message: "Complete your vehicle model and plate number in Profile before going online.",
+      };
+    }
+
     const update = {};
     if (typeof changes.is_online === "boolean") update.is_online = changes.is_online;
     if (typeof changes.auto_accept === "boolean") update.auto_accept = changes.auto_accept;
@@ -625,6 +638,15 @@ export const AuthProvider = ({ children }) => {
       return { success: false, message: "Go online before accepting a ride." };
     }
     const serviceType = currentUser?.driverProfile?.service_type === "Car" ? "Car" : "Motorcycle";
+    if (
+      !currentUser?.driverProfile?.vehicle_type?.trim() ||
+      !currentUser?.driverProfile?.plate_number?.trim()
+    ) {
+      return {
+        success: false,
+        message: "Complete your vehicle model and plate number in Profile before accepting a ride.",
+      };
+    }
 
     const { data, error } = await supabase
       .from("bookings")
