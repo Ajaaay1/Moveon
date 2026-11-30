@@ -1,14 +1,22 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useState, useEffect, useContext, useRef } from "react";
 import {
   Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
-import MapView, { Marker, Polyline } from "react-native-maps";
+import MapView, { Marker, Polyline, PROVIDER_GOOGLE } from "react-native-maps";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { AuthContext } from "./AuthContext";
 
 const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
+const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+const DEFAULT_REGION = {
+  latitude: 8.4542,
+  longitude: 124.6319,
+  latitudeDelta: 0.025,
+  longitudeDelta: 0.025,
+};
 
 if (!MAPBOX_ACCESS_TOKEN) {
   console.warn("Missing EXPO_PUBLIC_MAPBOX_TOKEN. Driver road-route lines will be unavailable.");
@@ -42,14 +50,34 @@ export default function DriverHomeScreen() {
     handleAcceptBooking(incomingBookings[0].id);
   }, [isOnline, autoAccept, activeBooking?.id, incomingBookings?.[0]?.id]);
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
-  const [region, setRegion] = useState({
-    latitude: 8.4542,
-    longitude: 124.6319,
-    latitudeDelta: 0.01,
-    longitudeDelta: 0.01,
-  });
-
+  const mapRef = useRef(null);
+  const latestRegionRef = useRef(DEFAULT_REGION);
+  const [region, setRegion] = useState(DEFAULT_REGION);
   const [routeCoordinates, setRouteCoordinates] = useState([]);
+
+  const updateDriverRegion = (nextRegion) => {
+    latestRegionRef.current = nextRegion;
+    setRegion(nextRegion);
+  };
+
+  const centerOnDriver = () => {
+    if (!hasLocationPermission) {
+      Alert.alert(
+        "Location unavailable",
+        "Allow location access to center the map on your current position."
+      );
+      return;
+    }
+
+    mapRef.current?.animateToRegion(
+      {
+        ...latestRegionRef.current,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      },
+      450
+    );
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -70,13 +98,15 @@ export default function DriverHomeScreen() {
           accuracy: Location.Accuracy.Balanced,
         });
         if (mounted) {
-          setHasLocationPermission(true);
-          setRegion({
+          const nextRegion = {
             latitude: location.coords.latitude,
             longitude: location.coords.longitude,
             latitudeDelta: 0.01,
             longitudeDelta: 0.01,
-          });
+          };
+          setHasLocationPermission(true);
+          updateDriverRegion(nextRegion);
+          mapRef.current?.animateToRegion(nextRegion, 550);
         }
 
         const subscription = await Location.watchPositionAsync(
@@ -87,11 +117,12 @@ export default function DriverHomeScreen() {
           },
           (nextLocation) => {
             if (!mounted) return;
-            setRegion((current) => ({
-              ...current,
+            const nextRegion = {
+              ...latestRegionRef.current,
               latitude: nextLocation.coords.latitude,
               longitude: nextLocation.coords.longitude,
-            }));
+            };
+            updateDriverRegion(nextRegion);
           }
         );
 
@@ -197,10 +228,20 @@ export default function DriverHomeScreen() {
   return (
     <View style={styles.container}>
       <MapView
+        ref={mapRef}
+        provider={PROVIDER_GOOGLE}
         style={styles.map}
-        region={region}
+        initialRegion={DEFAULT_REGION}
+        mapType="standard"
+        loadingEnabled
+        loadingBackgroundColor={isDark ? "#1e293b" : "#e2e8f0"}
+        loadingIndicatorColor="#0284c7"
+        onMapReady={() => {
+          mapRef.current?.animateToRegion(latestRegionRef.current, 450);
+        }}
         showsUserLocation={hasLocationPermission}
-        showsMyLocationButton={hasLocationPermission}
+        showsMyLocationButton={false}
+        toolbarEnabled
       >
         {/* Dynamic Passenger Pickup Marker */}
         {activeBooking && activeBooking.pickupCoords && (
@@ -221,6 +262,23 @@ export default function DriverHomeScreen() {
           />
         )}
       </MapView>
+
+      {!GOOGLE_MAPS_API_KEY && (
+        <View style={styles.mapSetupNotice}>
+          <Ionicons name="map-outline" size={17} color="#FFFFFF" />
+          <Text style={styles.mapSetupNoticeText}>
+            Google Maps key required. Add EXPO_PUBLIC_GOOGLE_MAPS_API_KEY to .env, then rebuild the Android app.
+          </Text>
+        </View>
+      )}
+
+      <TouchableOpacity
+        style={styles.myLocationButton}
+        onPress={centerOnDriver}
+        activeOpacity={0.82}
+      >
+        <Ionicons name="locate" size={23} color="#0284c7" />
+      </TouchableOpacity>
 
       {/* Driver Bottom Panel for Accepting/Managing Booking */}
       <ScrollView style={styles.bottomPanel} contentContainerStyle={styles.bottomPanelContent} showsVerticalScrollIndicator={false}>
@@ -319,7 +377,40 @@ export default function DriverHomeScreen() {
 
 const createStyles = (isDark) => StyleSheet.create({
   container: { flex: 1, backgroundColor: isDark ? "#1e293b" : "#e2e8f0" },
-  map: { ...StyleSheet.absoluteFillObject },
+  map: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  mapSetupNotice: {
+    position: "absolute",
+    top: 14,
+    left: 16,
+    right: 68,
+    zIndex: 5,
+    elevation: 5,
+    backgroundColor: "#B45309",
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  mapSetupNoticeText: { color: "#FFFFFF", fontSize: 10, lineHeight: 14, fontWeight: "700", flex: 1 },
+  myLocationButton: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 7,
+    shadowColor: "#000000",
+    shadowOpacity: 0.17,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    zIndex: 6,
+  },
   bottomPanelContent: { paddingBottom: 8 },
   bottomPanel: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: isDark ? "#111c2e" : "#ffffff", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 18, paddingTop: 15, paddingBottom: 28, elevation: 10, maxHeight: "55%" },
   requestCard: { borderTopWidth: 1, borderTopColor: isDark ? "#2b3a4f" : "#e2e8f0", paddingTop: 10, marginTop: 8 },
