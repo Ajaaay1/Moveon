@@ -595,17 +595,56 @@ export const AuthProvider = ({ children }) => {
     if (!session?.user?.id || currentUser?.role !== "passenger") {
       return { success: false, message: "Please log in with a passenger account." };
     }
+
+    const baseFare = Number(booking?.baseFare);
+    const rainTip = Number(booking?.rainTip || 0);
+    const raincoatRequested = booking?.raincoatRequested === true;
+    const raincoatFee = raincoatRequested ? 19 : 0;
+    const paymentMethod = booking?.paymentMethod || "Cash";
+    const promoCode = String(booking?.promoCode || "").trim().toUpperCase();
+
     if (
       !booking?.pickupCoords ||
       !booking?.destinationCoords ||
       !booking?.distance ||
-      !booking?.fare
+      !Number.isFinite(baseFare) ||
+      baseFare <= 0
     ) {
       return {
         success: false,
         message: "A valid pickup, destination, road distance, and calculated fare are required before booking.",
       };
     }
+
+    if (paymentMethod !== "Cash") {
+      return { success: false, message: "Cash is the only payment method currently enabled." };
+    }
+
+    if (![0, 20, 30, 50, 100].includes(rainTip)) {
+      return { success: false, message: "Choose one of the available rain tip amounts." };
+    }
+
+    let promoDiscount = 0;
+    if (promoCode) {
+      const { data: promo, error: promoError } = await supabase
+        .from("promo_codes")
+        .select("code, discount_type, discount_value")
+        .eq("code", promoCode)
+        .maybeSingle();
+
+      if (promoError) return { success: false, message: promoError.message };
+      if (!promo) {
+        return { success: false, message: "This promo code is invalid, expired, or inactive." };
+      }
+
+      const discountValue = Number(promo.discount_value);
+      promoDiscount = promo.discount_type === "percent"
+        ? baseFare * (discountValue / 100)
+        : discountValue;
+      promoDiscount = Math.min(baseFare, Math.max(0, promoDiscount));
+    }
+
+    const totalFare = Math.max(0, baseFare - promoDiscount) + raincoatFee + rainTip;
 
     const { data, error } = await supabase
       .from("bookings")
@@ -615,10 +654,19 @@ export const AuthProvider = ({ children }) => {
         service: booking.service === "Car" ? "Car" : "Motorcycle",
         pickup: booking.pickup || "Current Location",
         destination: booking.destinationText || booking.destination || "Selected Destination",
-        pickup_coords: booking.pickupCoords || null,
-        destination_coords: booking.destinationCoords || null,
-        fare: booking.fare,
+        pickup_coords: booking.pickupCoords,
+        destination_coords: booking.destinationCoords,
         distance: booking.distance,
+        fare: "₱" + totalFare.toFixed(2),
+        base_fare: baseFare.toFixed(2),
+        payment_method: paymentMethod,
+        promo_code: promoCode || null,
+        promo_discount: promoDiscount.toFixed(2),
+        trip_notes: String(booking.tripNotes || "").trim() || null,
+        insurance_plus: booking.insurancePlus === true,
+        raincoat_requested: raincoatRequested,
+        raincoat_fee: raincoatFee.toFixed(2),
+        rain_tip: rainTip,
         status: "searching",
       })
       .select("*")
