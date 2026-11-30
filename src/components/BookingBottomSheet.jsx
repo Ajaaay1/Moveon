@@ -531,7 +531,7 @@ export default function BookingBottomSheet(p) {
         onRequestClose={() => setActiveModal(null)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, dark && styles.darkModalCard]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, dark && styles.darkText]}>
                 {activeModal === "payment"
@@ -540,15 +540,15 @@ export default function BookingBottomSheet(p) {
                     ? "Apply promo code"
                     : "Trip notes"}
               </Text>
-              <TouchableOpacity onPress={() => setActiveModal(null)} style={styles.modalClose}>
-                <Ionicons name="close" size={22} color={TEXT} />
+              <TouchableOpacity onPress={() => setActiveModal(null)} style={[styles.modalClose, dark && styles.darkModalClose]}>
+                <Ionicons name="close" size={22} color={dark ? "#F8FAFC" : TEXT} />
               </TouchableOpacity>
             </View>
 
             {activeModal === "payment" && (
               <View style={styles.modalBody}>
                 <TouchableOpacity
-                  style={styles.paymentChoiceSelected}
+                  style={[styles.paymentChoiceSelected, dark && styles.darkPaymentChoiceSelected]}
                   onPress={() => {
                     p.onSelectPaymentMethod("Cash");
                     setActiveModal(null);
@@ -561,13 +561,13 @@ export default function BookingBottomSheet(p) {
                   </View>
                   <Ionicons name="checkmark-circle" size={21} color={BLUE} />
                 </TouchableOpacity>
-                <View style={styles.paymentChoiceDisabled}>
+                <View style={[styles.paymentChoiceDisabled, dark && styles.darkPaymentChoiceDisabled]}>
                   <Ionicons name="card-outline" size={22} color="#A3ADB8" />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.modalOptionTitleDisabled}>GCash / Card</Text>
+                    <Text style={[styles.modalOptionTitleDisabled, dark && styles.darkMuted]}>GCash / Card</Text>
                     <Text style={[styles.modalOptionSubtitle, dark && styles.darkMuted]}>Online payment is not connected yet</Text>
                   </View>
-                  <Text style={styles.comingSoonText}>Unavailable</Text>
+                  <Text style={[styles.comingSoonText, dark && styles.darkMuted]}>Unavailable</Text>
                 </View>
               </View>
             )}
@@ -578,7 +578,7 @@ export default function BookingBottomSheet(p) {
                   Enter an active Moveon promo code. The discount is applied to the ride fare.
                 </Text>
                 <TextInput
-                  style={styles.modalInput}
+                  style={[styles.modalInput, dark && styles.darkModalInput]}
                   value={p.promoCodeInput}
                   onChangeText={p.onChangePromoCode}
                   placeholder="Enter promo code"
@@ -590,15 +590,17 @@ export default function BookingBottomSheet(p) {
                 {!!p.promoStatus && (
                   <Text style={[
                     styles.promoStatus,
-                    p.appliedPromo ? styles.promoStatusSuccess : styles.promoStatusError,
+                    p.appliedPromo
+                      ? (dark ? styles.darkPromoSuccess : styles.promoStatusSuccess)
+                      : (dark ? styles.darkPromoError : styles.promoStatusError),
                   ]}>
                     {p.promoStatus}
                   </Text>
                 )}
                 <View style={styles.modalButtonRow}>
                   {!!p.appliedPromo && (
-                    <TouchableOpacity style={styles.modalSecondaryButton} onPress={p.onRemovePromo}>
-                      <Text style={styles.modalSecondaryText}>Remove</Text>
+                    <TouchableOpacity style={[styles.modalSecondaryButton, dark && styles.darkModalSecondaryButton]} onPress={p.onRemovePromo}>
+                      <Text style={[styles.modalSecondaryText, dark && styles.darkText]}>Remove</Text>
                     </TouchableOpacity>
                   )}
                   <TouchableOpacity
@@ -623,7 +625,7 @@ export default function BookingBottomSheet(p) {
                   Add a short instruction for your driver, such as a landmark or pickup reminder.
                 </Text>
                 <TextInput
-                  style={[styles.modalInput, styles.notesInput]}
+                  style={[styles.modalInput, styles.notesInput, dark && styles.darkModalInput]}
                   value={p.tripNotes}
                   onChangeText={p.onChangeTripNotes}
                   placeholder="Example: Wait near the main gate."
@@ -632,7 +634,7 @@ export default function BookingBottomSheet(p) {
                   maxLength={250}
                   textAlignVertical="top"
                 />
-                <Text style={styles.notesCount}>{(p.tripNotes || "").length}/250</Text>
+                <Text style={[styles.notesCount, dark && styles.darkMuted]}>{(p.tripNotes || "").length}/250</Text>
                 <TouchableOpacity
                   style={styles.modalPrimaryButton}
                   onPress={() => setActiveModal(null)}
@@ -674,6 +676,14 @@ const styles = StyleSheet.create({
   darkMuted: { color: "#9caec2" },
   darkDiscount: { color: "#86efac" },
   darkError: { color: "#fca5a5" },
+  darkModalCard: { backgroundColor: "#111c2e", borderColor: "#2b3a4f", borderTopWidth: 1 },
+  darkModalClose: { backgroundColor: "#1e293b" },
+  darkPaymentChoiceSelected: { backgroundColor: "#172b40", borderColor: "#38bdf8" },
+  darkPaymentChoiceDisabled: { backgroundColor: "#172338", borderColor: "#334155" },
+  darkModalInput: { backgroundColor: "#172338", borderColor: "#475569", color: "#f8fafc" },
+  darkModalSecondaryButton: { backgroundColor: "#172338", borderColor: "#475569" },
+  darkPromoSuccess: { color: "#86efac" },
+  darkPromoError: { color: "#fca5a5" },
   darkSheet: { backgroundColor: "#111c2e", borderColor: "#2b3a4f" },
   darkScroll: { backgroundColor: "#111c2e" },
   darkCard: { backgroundColor: "#172338", borderColor: "#2b3a4f" },
