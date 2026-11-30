@@ -38,7 +38,7 @@ function ServiceCard({ icon, title, detail, onPress }) {
   );
 }
 
-function RecentTripCard({ trip, onRebook }) {
+function RecentTripCard({ trip, onRebook, dark }) {
   return (
     <View style={[styles.recentTripCard, dark && styles.darkCard]}>
       <View style={styles.recentTripHeader}>
@@ -212,7 +212,7 @@ export default function BookingBottomSheet(p) {
                   nestedScrollEnabled
                 >
                   {p.recentTrips.map((trip) => (
-                    <RecentTripCard key={trip.id} trip={trip} onRebook={p.onRebookTrip} />
+                    <RecentTripCard key={trip.id} trip={trip} onRebook={p.onRebookTrip} dark={dark} />
                   ))}
                 </ScrollView>
               ) : (
