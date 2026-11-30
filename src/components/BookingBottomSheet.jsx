@@ -495,7 +495,7 @@ export default function BookingBottomSheet(p) {
             </>
           )}
         </ScrollView>
-      )}
+      ) : null}
 
       <Modal
         visible={activeModal !== null}
