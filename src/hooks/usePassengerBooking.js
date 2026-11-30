@@ -350,6 +350,7 @@ export default function usePassengerBooking({
 
   const handleSelectLocation = (target) => {
     if (target !== "pickup" && target !== "destination") return;
+    setSearchTarget(target);
     setSelectionTarget(target);
     setSheetExpanded(false);
   };
@@ -370,6 +371,7 @@ export default function usePassengerBooking({
       const address = await getAddressLabel(coords, "Current location");
       setPickupText(address);
       setSelectionTarget(null);
+      setSearchTarget("pickup");
       mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 450);
       setSheetExpanded(true);
     } catch (error) {
