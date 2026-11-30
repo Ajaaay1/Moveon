@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   StyleSheet,
   Text,
   TextInput,
@@ -33,6 +34,16 @@ export default function DestinationSearch({
 
   const targetLabel = searchTarget === "pickup" ? "pickup" : "drop-off";
 
+  const submitSearch = () => {
+    Keyboard.dismiss();
+    onSearch?.();
+  };
+
+  const cancelSearch = () => {
+    Keyboard.dismiss();
+    onCancel?.();
+  };
+
   return (
     <View
       style={[
@@ -49,7 +60,7 @@ export default function DestinationSearch({
         </Text>
         <View style={{ flex: 1 }} />
         <TouchableOpacity
-          onPress={onCancel}
+          onPress={cancelSearch}
           activeOpacity={0.75}
           style={styles.closeButton}
         >
@@ -62,7 +73,7 @@ export default function DestinationSearch({
           ref={inputRef}
           value={value}
           onChangeText={onChangeText}
-          onSubmitEditing={onSearch}
+          onSubmitEditing={submitSearch}
           placeholder={"Search " + targetLabel + " location"}
           placeholderTextColor={theme.muted}
           returnKeyType="search"
@@ -71,7 +82,7 @@ export default function DestinationSearch({
           editable={!disabled && !loading}
         />
         <TouchableOpacity
-          onPress={onSearch}
+          onPress={submitSearch}
           disabled={disabled || loading || !String(value || "").trim()}
           activeOpacity={0.8}
           style={[
