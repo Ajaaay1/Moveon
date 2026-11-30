@@ -89,7 +89,7 @@ export default function HomeScreen() {
           loading={ride.isSearchingDestination}
           disabled={false}
           searchTarget={ride.searchTarget}
-          focusRequest={searchFocusRequest}
+          focusRequest={searchOnMapActive ? searchFocusRequest : 0}
           onCancel={() => setSearchOnMapActive(false)}
           onTargetChange={(target) => {
             ride.setSearchTarget(target);
