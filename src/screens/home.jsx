@@ -19,6 +19,7 @@ export default function HomeScreen() {
   const [bookingStep, setBookingStep] = useState("service");
   const [selectedService, setSelectedService] = useState("Motorcycle");
   const [recentTrips, setRecentTrips] = useState([]);
+  const [searchFocusRequest, setSearchFocusRequest] = useState(0);
   const { currentUser, authLoading, activeBooking, createBooking, clearBooking, submitRiderRating, theme } = useContext(AuthContext);
 
   useEffect(() => {
@@ -85,7 +86,7 @@ export default function HomeScreen() {
         <View pointerEvents="none" style={styles.serviceBackdrop} />
       )}
 
-      {!activeBooking && bookingStep === "locations" && sheetExpanded && !ride.selectionTarget && (
+      {!activeBooking && !ride.selectionTarget && (
         <DestinationSearch
           value={ride.searchQuery}
           onChangeText={ride.setSearchQuery}
@@ -93,6 +94,7 @@ export default function HomeScreen() {
           loading={ride.isSearchingDestination}
           disabled={false}
           searchTarget={ride.searchTarget}
+          focusRequest={searchFocusRequest}
           onTargetChange={(target) => {
             ride.setSearchTarget(target);
             ride.setSearchQuery("");
@@ -156,6 +158,12 @@ export default function HomeScreen() {
               setSheetExpanded(true);
             }}
             onSelectLocation={ride.handleSelectLocation}
+            onSearchLocation={(target) => {
+              ride.setSearchTarget(target);
+              ride.setSearchQuery("");
+              setSheetExpanded(true);
+              setSearchFocusRequest((value) => value + 1);
+            }}
             onUseCurrentLocation={ride.handleUseCurrentLocation}
             onSwapLocations={ride.handleSwapLocations}
             onConfirmBooking={ride.handleConfirmBooking}
