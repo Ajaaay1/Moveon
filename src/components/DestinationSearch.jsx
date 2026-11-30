@@ -28,7 +28,7 @@ export default function DestinationSearch({
     <View
       style={[
         styles.container,
-        { backgroundColor: theme.surface, borderColor: theme.border },
+        { backgroundColor: "#FFFFFF", borderColor: "#E5EAF0" },
       ]}
     >
       <View style={styles.headerRow}>
@@ -40,7 +40,7 @@ export default function DestinationSearch({
         </Text>
       </View>
 
-      <View style={[styles.targetSwitch, { backgroundColor: theme.surfaceMuted }]}>
+      <View style={[styles.targetSwitch, { backgroundColor: "#F1F5F9" }]}>
         <TouchableOpacity
           onPress={() => onTargetChange("pickup")}
           activeOpacity={0.8}
@@ -57,7 +57,7 @@ export default function DestinationSearch({
           <Text
             style={[
               styles.targetText,
-              { color: pickupSelected ? "#FFFFFF" : theme.text },
+              { color: pickupSelected ? "#FFFFFF" : "#0F172A" },
             ]}
           >
             Pickup
@@ -75,12 +75,12 @@ export default function DestinationSearch({
           <Ionicons
             name="location-outline"
             size={15}
-            color={!pickupSelected ? "#FFFFFF" : theme.muted}
+            color={!pickupSelected ? "#FFFFFF" : "#64748B"}
           />
           <Text
             style={[
               styles.targetText,
-              { color: !pickupSelected ? "#FFFFFF" : theme.text },
+              { color: !pickupSelected ? "#FFFFFF" : "#0F172A" },
             ]}
           >
             Drop-off
@@ -91,12 +91,12 @@ export default function DestinationSearch({
       <View
         style={[
           styles.searchRow,
-          { backgroundColor: theme.input, borderColor: theme.border },
+          { backgroundColor: "#FFFFFF", borderColor: "#E5EAF0" },
         ]}
       >
-        <Ionicons name="search-outline" size={19} color={theme.muted} />
+        <Ionicons name="search-outline" size={19} color="#64748B" />
         <TextInput
-          style={[styles.input, { color: theme.text }]}
+          style={[styles.input, { color: "#0F172A" }]}
           value={value}
           onChangeText={onChangeText}
           placeholder={
@@ -104,7 +104,7 @@ export default function DestinationSearch({
               ? "Search pickup location or address"
               : "Search destination or address"
           }
-          placeholderTextColor={theme.muted}
+          placeholderTextColor="#8793A0"
           returnKeyType="search"
           onSubmitEditing={onSearch}
           editable={!disabled && !loading}
