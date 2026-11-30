@@ -32,6 +32,7 @@ export default function usePassengerBooking({
   submitRiderRating,
   selectedService,
   setBookingStep,
+  setSearchOnMapActive,
 }) {
   const [initialRegion, setInitialRegion] = useState(null);
   const [currentLocation, setCurrentLocation] = useState(null);
@@ -404,6 +405,7 @@ export default function usePassengerBooking({
         setDestinationText(address);
       }
       setSelectionTarget(null);
+      setSearchOnMapActive(false);
 
       mapRef.current?.animateToRegion(
         {
