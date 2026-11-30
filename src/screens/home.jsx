@@ -55,6 +55,11 @@ export default function HomeScreen() {
           onSearch={ride.handleSearchDestination}
           loading={ride.isSearchingDestination}
           disabled={false}
+          searchTarget={ride.searchTarget}
+          onTargetChange={(target) => {
+            ride.setSearchTarget(target);
+            ride.setSearchQuery("");
+          }}
           theme={screenTheme}
         />
       )}
