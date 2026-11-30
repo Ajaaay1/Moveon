@@ -31,6 +31,7 @@ export default function usePassengerBooking({
   submitRiderRating,
   selectedService,
   setSheetExpanded,
+  setBookingStep,
 }) {
   const [initialRegion, setInitialRegion] = useState(null);
   const [currentLocation, setCurrentLocation] = useState(null);
@@ -354,6 +355,54 @@ export default function usePassengerBooking({
     setSelectionTarget(null);
   };
 
+  const handleRebookTrip = (trip) => {
+    const pickupCoords = trip?.pickup_coords || trip?.pickupCoords;
+    const destinationCoords = trip?.destination_coords || trip?.destinationCoords;
+
+    if (
+      !pickupCoords ||
+      !destinationCoords ||
+      !Number.isFinite(Number(pickupCoords.latitude)) ||
+      !Number.isFinite(Number(pickupCoords.longitude)) ||
+      !Number.isFinite(Number(destinationCoords.latitude)) ||
+      !Number.isFinite(Number(destinationCoords.longitude))
+    ) {
+      Alert.alert(
+        "Previous locations unavailable",
+        "This trip does not have saved map coordinates. Please choose the pickup and drop-off again."
+      );
+      return;
+    }
+
+    setCurrentLocation(pickupCoords);
+    setDestination(destinationCoords);
+    setPickupText(trip.pickup || "Previous pickup location");
+    setDestinationText(trip.destination || "Previous drop-off location");
+    setSearchQuery("");
+    setSelectionTarget(null);
+    setSearchTarget("destination");
+    setBookingStep?.("locations");
+    setSheetExpanded(true);
+
+    const latitude = (Number(pickupCoords.latitude) + Number(destinationCoords.latitude)) / 2;
+    const longitude = (Number(pickupCoords.longitude) + Number(destinationCoords.longitude)) / 2;
+    const latitudeDelta = Math.max(
+      0.015,
+      Math.abs(Number(pickupCoords.latitude) - Number(destinationCoords.latitude)) * 1.8
+    );
+    const longitudeDelta = Math.max(
+      0.015,
+      Math.abs(Number(pickupCoords.longitude) - Number(destinationCoords.longitude)) * 1.8
+    );
+
+    requestAnimationFrame(() => {
+      mapRef.current?.animateToRegion(
+        { latitude, longitude, latitudeDelta, longitudeDelta },
+        500
+      );
+    });
+  };
+
   const handleSubmitBooking = async () => {
     if (isSubmittingBooking) return;
     setIsSubmittingBooking(true);
@@ -488,6 +537,7 @@ export default function usePassengerBooking({
     isGettingCurrentLocation,
     handleSearchDestination,
     handleSwapLocations,
+    handleRebookTrip,
     handleConfirmBooking,
     handleCancelBooking,
     handleSubmitRating,
