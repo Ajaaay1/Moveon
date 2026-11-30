@@ -137,8 +137,8 @@ export default function BookingBottomSheet(p) {
             activeOpacity={0.85}
           >
             <View style={{ flex: 1 }}>
-              <Text style={styles.collapsedTitle}>Choose a ride</Text>
-              <Text style={styles.collapsedSubtitle}>Select service and set your trip</Text>
+              <Text style={[styles.collapsedTitle, dark && styles.darkText]}>Choose a ride</Text>
+              <Text style={[styles.collapsedSubtitle, dark && styles.darkMuted]}>Select service and set your trip</Text>
             </View>
             <View style={styles.collapsedArrow}>
               <Ionicons name="chevron-up" size={21} color={BLUE} />
@@ -158,8 +158,8 @@ export default function BookingBottomSheet(p) {
         ) : (
           <View style={styles.bookingHeading}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.eyebrow}>MOVEON • PASSENGER</Text>
-              <Text style={styles.bookingTitle}>Book a ride</Text>
+              <Text style={[styles.eyebrow, dark && styles.darkMuted]}>MOVEON • PASSENGER</Text>
+              <Text style={[styles.bookingTitle, dark && styles.darkText]}>Book a ride</Text>
             </View>
             <TouchableOpacity
               style={styles.closeButton}
@@ -184,7 +184,7 @@ export default function BookingBottomSheet(p) {
           {p.bookingStep === "service" ? (
             <>
               <View style={styles.sectionHeading}>
-                <Text style={styles.sectionTitle}>Select a service type</Text>
+                <Text style={[styles.sectionTitle, dark && styles.darkText]}>Select a service type</Text>
               </View>
               <View style={styles.serviceGrid}>
                 <ServiceCard
@@ -202,7 +202,7 @@ export default function BookingBottomSheet(p) {
               </View>
 
               <View style={styles.recentHeading}>
-                <Text style={styles.recentTitle}>Rebook a recent trip</Text>
+                <Text style={[styles.recentTitle, dark && styles.darkText]}>Rebook a recent trip</Text>
               </View>
               {p.recentTrips?.length ? (
                 <ScrollView
@@ -218,7 +218,7 @@ export default function BookingBottomSheet(p) {
               ) : (
                 <View style={[styles.emptyRecent, dark && styles.darkInset]}>
                   <Ionicons name="time-outline" size={19} color="#93A0AD" />
-                  <Text style={styles.emptyRecentText}>Your completed trips will appear here.</Text>
+                  <Text style={[styles.emptyRecentText, dark && styles.darkText]}>Your completed trips will appear here.</Text>
                 </View>
               )}
             </>
@@ -236,12 +236,12 @@ export default function BookingBottomSheet(p) {
                   </View>
                   <View style={styles.locationCopy}>
                     <View style={styles.locationTitleRow}>
-                      <Text style={styles.pickupLabel}>Pickup</Text>
-                      <Text style={styles.locationTitle} numberOfLines={1}>
+                      <Text style={[styles.pickupLabel, dark && styles.darkText]}>Pickup</Text>
+                      <Text style={[styles.locationTitle, dark && styles.darkText]} numberOfLines={1}>
                         {pickupLabel.title}
                       </Text>
                     </View>
-                    <Text style={styles.locationAddress} numberOfLines={2}>
+                    <Text style={[styles.locationAddress, dark && styles.darkMuted]} numberOfLines={2}>
                       {pickupLabel.subtitle}
                     </Text>
                     <View style={styles.mapActionsRow}>
@@ -281,12 +281,12 @@ export default function BookingBottomSheet(p) {
                   </View>
                   <View style={styles.locationCopy}>
                     <View style={styles.locationTitleRow}>
-                      <Text style={styles.dropoffLabel}>Dropoff</Text>
-                      <Text style={styles.locationTitle} numberOfLines={1}>
+                      <Text style={[styles.dropoffLabel, dark && styles.darkText]}>Dropoff</Text>
+                      <Text style={[styles.locationTitle, dark && styles.darkText]} numberOfLines={1}>
                         {destinationLabel.title}
                       </Text>
                     </View>
-                    <Text style={styles.locationAddress} numberOfLines={2}>
+                    <Text style={[styles.locationAddress, dark && styles.darkMuted]} numberOfLines={2}>
                       {destinationLabel.subtitle}
                     </Text>
                     <View style={styles.mapActionsRow}>
@@ -311,7 +311,7 @@ export default function BookingBottomSheet(p) {
                     activeOpacity={0.75}
                   >
                     <Ionicons name="cash" size={19} color={BLUE} />
-                    <Text style={styles.paymentActionText}>{p.paymentMethod || "Cash"}</Text>
+                    <Text style={[styles.paymentActionText, dark && styles.darkText]}>{p.paymentMethod || "Cash"}</Text>
                   </TouchableOpacity>
                   <View style={styles.paymentDivider} />
                   <TouchableOpacity
@@ -320,7 +320,7 @@ export default function BookingBottomSheet(p) {
                     activeOpacity={0.75}
                   >
                     <Ionicons name="ticket" size={18} color={p.appliedPromo ? BLUE : "#8A98A6"} />
-                    <Text style={styles.paymentActionText}>
+                    <Text style={[styles.paymentActionText, dark && styles.darkText]}>
                       {p.appliedPromo ? "Promo ✓" : "Promo"}
                     </Text>
                   </TouchableOpacity>
@@ -331,7 +331,7 @@ export default function BookingBottomSheet(p) {
                     activeOpacity={0.75}
                   >
                     <Ionicons name="document-text-outline" size={18} color={p.tripNotes ? BLUE : "#8A98A6"} />
-                    <Text style={styles.paymentActionText}>
+                    <Text style={[styles.paymentActionText, dark && styles.darkText]}>
                       {p.tripNotes ? "Notes ✓" : "Notes"}
                     </Text>
                   </TouchableOpacity>
@@ -343,8 +343,8 @@ export default function BookingBottomSheet(p) {
                   <Ionicons name="add" size={21} color={BLUE} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.addOnsTitle}>Choose More Add-Ons</Text>
-                  <Text style={styles.addOnsSubTitle}>Optional extras</Text>
+                  <Text style={[styles.addOnsTitle, dark && styles.darkText]}>Choose More Add-Ons</Text>
+                  <Text style={[styles.addOnsSubTitle, dark && styles.darkMuted]}>Optional extras</Text>
                 </View>
                 <Text style={styles.comingSoonText}>Tap to add</Text>
               </View>
@@ -357,8 +357,8 @@ export default function BookingBottomSheet(p) {
                   <Ionicons name="shield-checkmark-outline" size={23} color={BLUE} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.addOnTitle}>Insurance Plus</Text>
-                  <Text style={styles.addOnSubtitle}>Request recorded with the ride; coverage provider not yet connected</Text>
+                  <Text style={[styles.addOnTitle, dark && styles.darkText]}>Insurance Plus</Text>
+                  <Text style={[styles.addOnSubtitle, dark && styles.darkMuted]}>Request recorded with the ride; coverage provider not yet connected</Text>
                 </View>
                 <Ionicons
                   name={p.insurancePlus ? "checkbox" : "square-outline"}
@@ -376,14 +376,14 @@ export default function BookingBottomSheet(p) {
                   <Ionicons name="bicycle-outline" size={22} color={BLUE} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.addOnTitle}>Rent-A-Raincoat</Text>
-                  <Text style={styles.addOnSubtitle}>
+                  <Text style={[styles.addOnTitle, dark && styles.darkText]}>Rent-A-Raincoat</Text>
+                  <Text style={[styles.addOnSubtitle, dark && styles.darkMuted]}>
                     {p.selectedService === "Motorcycle"
                       ? "Add a raincoat request for your rider"
                       : "Available for Motorcycle rides only"}
                   </Text>
                 </View>
-                <Text style={styles.raincoatPrice}>₱19.00</Text>
+                <Text style={[styles.raincoatPrice, dark && styles.darkText]}>₱19.00</Text>
                 <Ionicons
                   name={p.raincoatRequested ? "checkbox" : "square-outline"}
                   size={21}
@@ -397,8 +397,8 @@ export default function BookingBottomSheet(p) {
                     <Ionicons name="umbrella-outline" size={23} color={BLUE} />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.rainTipTitle}>Add a Rain Tip</Text>
-                    <Text style={styles.rainTipSubtitle}>Optional amount added to your cash total</Text>
+                    <Text style={[styles.rainTipTitle, dark && styles.darkText]}>Add a Rain Tip</Text>
+                    <Text style={[styles.rainTipSubtitle, dark && styles.darkMuted]}>Optional amount added to your cash total</Text>
                   </View>
                   {p.rainTip > 0 && (
                     <TouchableOpacity onPress={() => p.onSelectRainTip(0)}>
@@ -437,40 +437,40 @@ export default function BookingBottomSheet(p) {
                       size={27}
                       color={BLUE}
                     />
-                    <Text style={styles.fareServiceText}>{p.selectedService}</Text>
+                    <Text style={[styles.fareServiceText, dark && styles.darkText]}>{p.selectedService}</Text>
                     <Ionicons name="chevron-forward" size={17} color={BLUE} />
                   </TouchableOpacity>
-                  <Text style={styles.fareAmount}>
+                  <Text style={[styles.fareAmount, dark && styles.darkText]}>
                     {p.distance > 0 && !p.routeError
                       ? "₱" + Number(p.totalFare ?? p.estimatedFare).toFixed(2)
                       : "—"}
                   </Text>
                 </View>
                 <View style={styles.fareMetaRow}>
-                  <Text style={styles.fareMetaText}>
+                  <Text style={[styles.fareMetaText, dark && styles.darkMuted]}>
                     {p.isCalculatingRoute
                       ? "Calculating road route..."
                       : p.distance > 0
                         ? p.distance.toFixed(2) + " km • " + (p.paymentMethod || "Cash")
                         : "Pin both locations to calculate fare"}
                   </Text>
-                  <Text style={styles.fareRate}>₱50 base + ₱25/km</Text>
+                  <Text style={[styles.fareRate, dark && styles.darkMuted]}>₱50 base + ₱25/km</Text>
                 </View>
                 {p.promoDiscount > 0 && (
                   <View style={styles.fareLine}>
-                    <Text style={styles.fareLineLabel}>Promo discount</Text>
+                    <Text style={[styles.fareLineLabel, dark && styles.darkMuted]}>Promo discount</Text>
                     <Text style={styles.fareDiscount}>-₱{p.promoDiscount.toFixed(2)}</Text>
                   </View>
                 )}
                 {p.raincoatRequested && (
                   <View style={styles.fareLine}>
-                    <Text style={styles.fareLineLabel}>Rent-A-Raincoat</Text>
+                    <Text style={[styles.fareLineLabel, dark && styles.darkMuted]}>Rent-A-Raincoat</Text>
                     <Text style={styles.fareLineValue}>₱{Number(p.raincoatFee || 19).toFixed(2)}</Text>
                   </View>
                 )}
                 {p.rainTip > 0 && (
                   <View style={styles.fareLine}>
-                    <Text style={styles.fareLineLabel}>Rain tip</Text>
+                    <Text style={[styles.fareLineLabel, dark && styles.darkMuted]}>Rain tip</Text>
                     <Text style={styles.fareLineValue}>₱{Number(p.rainTip).toFixed(2)}</Text>
                   </View>
                 )}
@@ -506,7 +506,7 @@ export default function BookingBottomSheet(p) {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>
+              <Text style={[styles.modalTitle, dark && styles.darkText]}>
                 {activeModal === "payment"
                   ? "Payment method"
                   : activeModal === "promo"
@@ -529,8 +529,8 @@ export default function BookingBottomSheet(p) {
                 >
                   <Ionicons name="cash-outline" size={22} color={BLUE} />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.modalOptionTitle}>Cash</Text>
-                    <Text style={styles.modalOptionSubtitle}>Pay the driver after the ride</Text>
+                    <Text style={[styles.modalOptionTitle, dark && styles.darkText]}>Cash</Text>
+                    <Text style={[styles.modalOptionSubtitle, dark && styles.darkMuted]}>Pay the driver after the ride</Text>
                   </View>
                   <Ionicons name="checkmark-circle" size={21} color={BLUE} />
                 </TouchableOpacity>
@@ -538,7 +538,7 @@ export default function BookingBottomSheet(p) {
                   <Ionicons name="card-outline" size={22} color="#A3ADB8" />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.modalOptionTitleDisabled}>GCash / Card</Text>
-                    <Text style={styles.modalOptionSubtitle}>Online payment is not connected yet</Text>
+                    <Text style={[styles.modalOptionSubtitle, dark && styles.darkMuted]}>Online payment is not connected yet</Text>
                   </View>
                   <Text style={styles.comingSoonText}>Unavailable</Text>
                 </View>
@@ -547,7 +547,7 @@ export default function BookingBottomSheet(p) {
 
             {activeModal === "promo" && (
               <View style={styles.modalBody}>
-                <Text style={styles.modalDescription}>
+                <Text style={[styles.modalDescription, dark && styles.darkMuted]}>
                   Enter an active Moveon promo code. The discount is applied to the ride fare.
                 </Text>
                 <TextInput
@@ -592,7 +592,7 @@ export default function BookingBottomSheet(p) {
 
             {activeModal === "notes" && (
               <View style={styles.modalBody}>
-                <Text style={styles.modalDescription}>
+                <Text style={[styles.modalDescription, dark && styles.darkMuted]}>
                   Add a short instruction for your driver, such as a landmark or pickup reminder.
                 </Text>
                 <TextInput
@@ -643,6 +643,8 @@ const styles = StyleSheet.create({
     zIndex: 20,
     overflow: "hidden",
   },
+  darkText: { color: "#f8fafc" },
+  darkMuted: { color: "#9caec2" },
   darkSheet: { backgroundColor: "#111c2e", borderColor: "#2b3a4f" },
   darkScroll: { backgroundColor: "#111c2e" },
   darkCard: { backgroundColor: "#172338", borderColor: "#2b3a4f" },
