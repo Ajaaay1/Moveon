@@ -9,24 +9,24 @@ export default function MapSelectionHint({ target, onCancel, theme }) {
 
   return (
     <View pointerEvents="box-none" style={styles.wrapper}>
-      <View style={[styles.banner, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-        <View style={[styles.iconWrap, { backgroundColor: theme.accentSoft }]}>
+      <View style={styles.banner}>
+        <View style={styles.iconWrap}>
           <Ionicons
             name={isPickup ? "navigate-outline" : "location-outline"}
             size={19}
-            color={theme.accent}
+            color="#0284C7"
           />
         </View>
         <View style={styles.copy}>
-          <Text style={[styles.title, { color: theme.text }]}>
+          <Text style={styles.title}>
             Pin your {isPickup ? "pickup" : "destination"}
           </Text>
-          <Text style={[styles.subtitle, { color: theme.muted }]}>
+          <Text style={styles.subtitle}>
             Tap the exact spot on the map
           </Text>
         </View>
         <TouchableOpacity onPress={onCancel} activeOpacity={0.75} style={styles.cancel}>
-          <Ionicons name="close" size={20} color={theme.muted} />
+          <Ionicons name="close" size={20} color="#64748B" />
         </TouchableOpacity>
       </View>
     </View>
@@ -44,6 +44,8 @@ const styles = StyleSheet.create({
   },
   banner: {
     width: "100%",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#E5EAF0",
     maxWidth: 440,
     minHeight: 66,
     borderRadius: 18,
@@ -64,9 +66,10 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: "#E0F2FE",
   },
   copy: { flex: 1, marginLeft: 10 },
-  title: { fontSize: 14, fontWeight: "800" },
-  subtitle: { fontSize: 11, marginTop: 3 },
+  title: { color: "#0F172A", fontSize: 14, fontWeight: "800" },
+  subtitle: { color: "#64748B", fontSize: 11, marginTop: 3 },
   cancel: { width: 34, height: 34, alignItems: "center", justifyContent: "center" },
 });
