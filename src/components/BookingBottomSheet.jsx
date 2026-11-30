@@ -51,7 +51,7 @@ function RecentTripCard({ trip, onRebook, dark }) {
               color={BLUE}
             />
           </View>
-          <Text style={styles.recentTripServiceText}>{trip.service || "Motorcycle"}</Text>
+          <Text style={[styles.recentTripServiceText, dark && styles.darkText]}>{trip.service || "Motorcycle"}</Text>
         </View>
         <TouchableOpacity style={styles.rebookButton} onPress={() => onRebook(trip)} activeOpacity={0.8}>
           <Text style={styles.rebookText}>Rebook</Text>
@@ -61,7 +61,7 @@ function RecentTripCard({ trip, onRebook, dark }) {
       <View style={[styles.recentTripLocations, dark && styles.darkInset]}>
         <View style={styles.recentTripLine}>
           <View style={styles.recentPickupDot} />
-          <Text style={styles.recentTripAddress} numberOfLines={1}>
+          <Text style={[styles.recentTripAddress, dark && styles.darkText]} numberOfLines={1}>
             {trip.pickup || "Pickup location"}
           </Text>
         </View>
@@ -189,7 +189,7 @@ export default function BookingBottomSheet(p) {
         <View style={styles.handle} />
         {p.bookingStep === "service" ? (
           <View style={styles.serviceHeading}>
-            <Text style={styles.serviceHeadingTitle}>Hi! Anong trip natin?</Text>
+            <Text style={[styles.serviceHeadingTitle, dark && styles.darkText]}>Hi! Anong trip natin?</Text>
           </View>
         ) : (
           <View style={styles.bookingHeading}>
@@ -444,7 +444,7 @@ export default function BookingBottomSheet(p) {
                         onPress={() => p.onSelectRainTip(selected ? 0 : amount)}
                         activeOpacity={0.8}
                       >
-                        <Text style={[styles.tipOptionText, selected && styles.tipOptionTextSelected]}>
+                        <Text style={[styles.tipOptionText, dark && styles.darkText, selected && styles.tipOptionTextSelected]}>
                           ₱{amount}
                         </Text>
                       </TouchableOpacity>
@@ -487,13 +487,13 @@ export default function BookingBottomSheet(p) {
                 {p.promoDiscount > 0 && (
                   <View style={styles.fareLine}>
                     <Text style={[styles.fareLineLabel, dark && styles.darkMuted]}>Promo discount</Text>
-                    <Text style={styles.fareDiscount}>-₱{p.promoDiscount.toFixed(2)}</Text>
+                    <Text style={[styles.fareDiscount, dark && styles.darkDiscount]}>-₱{p.promoDiscount.toFixed(2)}</Text>
                   </View>
                 )}
                 {p.raincoatRequested && (
                   <View style={styles.fareLine}>
                     <Text style={[styles.fareLineLabel, dark && styles.darkMuted]}>Rent-A-Raincoat</Text>
-                    <Text style={styles.fareLineValue}>₱{Number(p.raincoatFee || 19).toFixed(2)}</Text>
+                    <Text style={[styles.fareLineValue, dark && styles.darkText]}>₱{Number(p.raincoatFee || 19).toFixed(2)}</Text>
                   </View>
                 )}
                 {p.rainTip > 0 && (
@@ -503,9 +503,9 @@ export default function BookingBottomSheet(p) {
                   </View>
                 )}
                 {!!p.appliedPromo && (
-                  <Text style={styles.appliedPromoLabel}>Promo applied: {p.appliedPromo.code}</Text>
+                  <Text style={[styles.appliedPromoLabel, dark && styles.darkDiscount]}>Promo applied: {p.appliedPromo.code}</Text>
                 )}
-                {!!p.routeError && <Text style={styles.routeError}>{p.routeError}</Text>}
+                {!!p.routeError && <Text style={[styles.routeError, dark && styles.darkError]}>{p.routeError}</Text>}
               </View>
 
               <TouchableOpacity
@@ -672,6 +672,8 @@ const styles = StyleSheet.create({
   },
   darkText: { color: "#f8fafc" },
   darkMuted: { color: "#9caec2" },
+  darkDiscount: { color: "#86efac" },
+  darkError: { color: "#fca5a5" },
   darkSheet: { backgroundColor: "#111c2e", borderColor: "#2b3a4f" },
   darkScroll: { backgroundColor: "#111c2e" },
   darkCard: { backgroundColor: "#172338", borderColor: "#2b3a4f" },
