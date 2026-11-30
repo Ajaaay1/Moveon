@@ -356,14 +356,14 @@ export default function DriverHomeScreen() {
                     <Ionicons name="location-outline" size={16} color={isDark ? "#8AB3C7" : "#0284c7"} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.requestDetailLabel}>PICKUP</Text>
-                      <Text style={styles.requestDetailText}>{booking.pickup}</Text>
+                      <Text style={styles.requestDetailText} numberOfLines={2}>{booking.pickup}</Text>
                     </View>
                   </View>
                   <View style={styles.requestDetailRow}>
                     <Ionicons name="flag-outline" size={16} color={isDark ? "#8AB3C7" : "#0284c7"} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.requestDetailLabel}>DROP-OFF</Text>
-                      <Text style={styles.requestDetailText}>{booking.destination}</Text>
+                      <Text style={styles.requestDetailText} numberOfLines={2}>{booking.destination}</Text>
                     </View>
                   </View>
                 </View>
@@ -476,7 +476,7 @@ const createStyles = (isDark, insets) => StyleSheet.create({
     paddingTop: 13,
     paddingBottom: 16,
     elevation: 9,
-    maxHeight: "43%",
+    maxHeight: "40%",
   },
   incomingHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 },
   incomingSubtitle: { color: isDark ? "#A1ADB9" : "#64748b", fontSize: 11, marginTop: 3 },
