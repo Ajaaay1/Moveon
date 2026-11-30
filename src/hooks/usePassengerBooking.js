@@ -75,6 +75,14 @@ export default function usePassengerBooking({
   const raincoatFee = raincoatRequested ? 19 : 0;
   const totalFare = Math.max(0, estimatedFare - promoDiscount) + raincoatFee + rainTip;
 
+  const handlePromoCodeInputChange = (value) => {
+    setPromoCodeInput(value);
+    if (appliedPromo) {
+      setAppliedPromo(null);
+      setPromoStatus("");
+    }
+  };
+
   const handleApplyPromo = async () => {
     const code = promoCodeInput.trim().toUpperCase();
     if (!code) {
@@ -637,7 +645,7 @@ export default function usePassengerBooking({
     tripNotes,
     setTripNotes,
     promoCodeInput,
-    setPromoCodeInput,
+    setPromoCodeInput: handlePromoCodeInputChange,
     appliedPromo,
     promoDiscount,
     promoStatus,
