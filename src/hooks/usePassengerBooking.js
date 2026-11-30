@@ -50,6 +50,7 @@ export default function usePassengerBooking({
   const [routeError, setRouteError] = useState("");
   const [isCalculatingRoute, setIsCalculatingRoute] = useState(false);
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [isConfirmBookingOpen, setIsConfirmBookingOpen] = useState(false);
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [isSubmittingRating, setIsSubmittingRating] = useState(false);
 
@@ -553,21 +554,7 @@ export default function usePassengerBooking({
       return;
     }
 
-    Alert.alert(
-      "Confirm " + selectedService + " Ride",
-      "Pickup: " + pickupText +
-        "\nDestination: " + destinationText +
-        "\nDistance: " + distance.toFixed(2) + " km" +
-        "\nRide fare: ₱" + estimatedFare.toFixed(2) +
-        (promoDiscount > 0 ? "\nPromo discount: -₱" + promoDiscount.toFixed(2) : "") +
-        (raincoatRequested ? "\nRaincoat: ₱19.00" : "") +
-        (rainTip > 0 ? "\nRain tip: ₱" + rainTip.toFixed(2) : "") +
-        "\nTotal cash payment: ₱" + totalFare.toFixed(2),
-      [
-        { text: "Review Again", style: "cancel" },
-        { text: "Book Ride", onPress: handleSubmitBooking },
-      ]
-    );
+    setIsConfirmBookingOpen(true);
   };
 
   const handleCancelBooking = async () => {
@@ -660,6 +647,12 @@ export default function usePassengerBooking({
     routeError,
     isCalculatingRoute,
     isSubmittingBooking,
+    isConfirmBookingOpen,
+    closeConfirmBooking: () => setIsConfirmBookingOpen(false),
+    confirmBooking: async () => {
+      setIsConfirmBookingOpen(false);
+      await handleSubmitBooking();
+    },
     isRatingModalOpen,
     isSubmittingRating,
     handleMapPress,
