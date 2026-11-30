@@ -22,18 +22,6 @@ if (!MAPBOX_ACCESS_TOKEN) {
   console.warn("Missing EXPO_PUBLIC_MAPBOX_TOKEN. Passenger fares will use the approximate-distance fallback.");
 }
 
-const getEstimatedRoadDistanceKm = (start, end) => {
-  const toRadians = (degrees) => degrees * Math.PI / 180;
-  const lat1 = toRadians(start.latitude);
-  const lat2 = toRadians(end.latitude);
-  const deltaLat = toRadians(end.latitude - start.latitude);
-  const deltaLng = toRadians(end.longitude - start.longitude);
-  const a = Math.sin(deltaLat / 2) ** 2
-    + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2;
-  const straightLineKm = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return straightLineKm * 1.3;
-};
-
 export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
