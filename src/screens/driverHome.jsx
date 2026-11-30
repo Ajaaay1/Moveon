@@ -277,7 +277,7 @@ export default function DriverHomeScreen() {
       </TouchableOpacity>
 
       {/* Driver Bottom Panel for Accepting/Managing Booking */}
-      <ScrollView style={styles.bottomPanel} contentContainerStyle={styles.bottomPanelContent} showsVerticalScrollIndicator={false}>
+      <ScrollView style={[styles.bottomPanel, activeBooking && styles.activeBottomPanel]} contentContainerStyle={styles.bottomPanelContent} showsVerticalScrollIndicator={false}>
         {activeBooking ? (
           <>
             <View style={styles.bookingHeader}>
@@ -287,9 +287,9 @@ export default function DriverHomeScreen() {
               </View>
               <Text style={styles.fare}>{activeBooking.fare}</Text>
             </View>
-            <Text style={styles.bookingLine}>Pickup: {activeBooking.pickup}</Text>
+            <Text style={styles.bookingLine} numberOfLines={2}>Pickup: {activeBooking.pickup}</Text>
             {activeBooking.status === "Passenger Picked Up" && (
-              <Text style={styles.bookingLine}>Destination: {activeBooking.destination}</Text>
+              <Text style={styles.bookingLine} numberOfLines={2}>Destination: {activeBooking.destination}</Text>
             )}
             <Text style={styles.bookingLine}>Payment: {activeBooking.payment_method || "Cash"}</Text>
             {activeBooking.raincoat_requested === true && (
@@ -478,6 +478,7 @@ const createStyles = (isDark, insets) => StyleSheet.create({
     elevation: 9,
     maxHeight: "40%",
   },
+  activeBottomPanel: { maxHeight: "35%" },
   incomingHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 10 },
   incomingSubtitle: { color: isDark ? "#A1ADB9" : "#64748b", fontSize: 11, marginTop: 3 },
   requestCountBadge: { minWidth: 30, height: 30, borderRadius: 15, backgroundColor: isDark ? "#354450" : "#e0f2fe", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
@@ -506,13 +507,13 @@ const createStyles = (isDark, insets) => StyleSheet.create({
   acceptRequestButton: { minHeight: 41, borderRadius: 11, backgroundColor: isDark ? "#4A819B" : "#0284c7", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 7, marginTop: 11 },
   acceptRequestButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
   emptyRequests: { minHeight: 55, borderRadius: 12, backgroundColor: isDark ? "#26323E" : "#f8fafc", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, padding: 10 },
-  bookingHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  panelTitle: { color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 15, fontWeight: "bold" },
-  panelSubtitle: { color: isDark ? "#a1adb9" : "#64748b", fontSize: 13, marginTop: 4 },
-  bookingLine: { color: isDark ? "#c1cbd5" : "#334155", fontSize: 13, marginTop: 5 },
+  bookingHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 5 },
+  panelTitle: { color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 14, fontWeight: "800" },
+  panelSubtitle: { color: isDark ? "#a1adb9" : "#64748b", fontSize: 11, marginTop: 2 },
+  bookingLine: { color: isDark ? "#c1cbd5" : "#334155", fontSize: 11, lineHeight: 15, marginTop: 4 },
   fare: { color: isDark ? "#38bdf8" : "#0284c7", fontSize: 16, fontWeight: "bold" },
-  statusBox: { backgroundColor: isDark ? "#12354a" : "#e0f2fe", borderRadius: 8, padding: 9, marginTop: 10 },
-  statusText: { color: isDark ? "#7dd3fc" : "#0369a1", fontSize: 13, fontWeight: "bold" },
-  bookButton: { backgroundColor: "#0284c7", padding: 13, borderRadius: 25, alignItems: "center", marginTop: 12 },
-  bookButtonText: { color: "#ffffff", fontWeight: "bold" },
+  statusBox: { backgroundColor: isDark ? "#12354a" : "#e0f2fe", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, marginTop: 7 },
+  statusText: { color: isDark ? "#7dd3fc" : "#0369a1", fontSize: 11, fontWeight: "800" },
+  bookButton: { backgroundColor: "#0284c7", minHeight: 42, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 8 },
+  bookButtonText: { color: "#ffffff", fontSize: 12, fontWeight: "800" },
 });
