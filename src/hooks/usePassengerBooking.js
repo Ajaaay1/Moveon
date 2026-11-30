@@ -31,7 +31,6 @@ export default function usePassengerBooking({
   clearBooking,
   submitRiderRating,
   selectedService,
-  setSheetExpanded,
   setBookingStep,
 }) {
   const [initialRegion, setInitialRegion] = useState(null);
@@ -345,14 +344,12 @@ export default function usePassengerBooking({
     const address = await getAddressLabel(coords, fallback);
     if (target === "pickup") setPickupText(address);
     else setDestinationText(address);
-    setSheetExpanded(true);
   };
 
   const handleSelectLocation = (target) => {
     if (target !== "pickup" && target !== "destination") return;
     setSearchTarget(target);
     setSelectionTarget(target);
-    setSheetExpanded(false);
   };
 
   const handleUseCurrentLocation = async () => {
@@ -373,7 +370,6 @@ export default function usePassengerBooking({
       setSelectionTarget(null);
       setSearchTarget("pickup");
       mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 450);
-      setSheetExpanded(true);
     } catch (error) {
       Alert.alert("Location Error", error.message || "Could not get your current location.");
     } finally {
@@ -408,7 +404,6 @@ export default function usePassengerBooking({
         setDestinationText(address);
       }
       setSelectionTarget(null);
-      setSheetExpanded(true);
 
       mapRef.current?.animateToRegion(
         {
@@ -476,7 +471,6 @@ export default function usePassengerBooking({
     setRaincoatRequested(false);
     setRainTip(0);
     setBookingStep?.("locations");
-    setSheetExpanded(true);
 
     const latitude = (Number(pickupCoords.latitude) + Number(destinationCoords.latitude)) / 2;
     const longitude = (Number(pickupCoords.longitude) + Number(destinationCoords.longitude)) / 2;
@@ -678,7 +672,6 @@ export default function usePassengerBooking({
     handleSubmitRating,
     handleCloseSelection: () => {
       setSelectionTarget(null);
-      setSheetExpanded(true);
     },
   };
 }
