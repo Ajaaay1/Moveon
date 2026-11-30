@@ -36,7 +36,7 @@ function ServiceCard({ icon, title, detail, onPress, dark }) {
       activeOpacity={0.82}
     >
       <View style={[styles.serviceIcon, dark && styles.darkServiceIcon]}>
-        <Ionicons name={icon} size={45} color={dark ? DARK_ACCENT : BLUE} />
+        <Ionicons name={icon} size={31} color={dark ? DARK_ACCENT : BLUE} />
       </View>
       <Text style={[styles.serviceName, dark && styles.darkText]}>{title}</Text>
       <Text style={[styles.serviceDetail, dark && styles.darkMuted]}>{detail}</Text>
