@@ -370,7 +370,7 @@ export default function DriverHomeScreen() {
 }
 
 const createStyles = (isDark) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: isDark ? "#1e293b" : "#e2e8f0" },
+  container: { flex: 1, backgroundColor: isDark ? "#2a3540" : "#e2e8f0" },
   map: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   pickupMapMarker: {
     width: 19,
@@ -422,12 +422,12 @@ const createStyles = (isDark) => StyleSheet.create({
     zIndex: 6,
   },
   bottomPanelContent: { paddingBottom: 8 },
-  bottomPanel: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: isDark ? "#111c2e" : "#ffffff", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 18, paddingTop: 15, paddingBottom: 28, elevation: 10, maxHeight: "55%" },
-  requestCard: { borderTopWidth: 1, borderTopColor: isDark ? "#2b3a4f" : "#e2e8f0", paddingTop: 10, marginTop: 8 },
+  bottomPanel: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: isDark ? "#202b36" : "#ffffff", borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 18, paddingTop: 15, paddingBottom: 28, elevation: 10, maxHeight: "55%" },
+  requestCard: { borderTopWidth: 1, borderTopColor: isDark ? "#3a4653" : "#e2e8f0", paddingTop: 10, marginTop: 8 },
   bookingHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 8 },
-  panelTitle: { color: isDark ? "#f8fafc" : "#0f172a", fontSize: 15, fontWeight: "bold" },
-  panelSubtitle: { color: isDark ? "#9caec2" : "#64748b", fontSize: 12, marginTop: 4 },
-  bookingLine: { color: isDark ? "#cbd5e1" : "#334155", fontSize: 12, marginTop: 5 },
+  panelTitle: { color: isDark ? "#e2e8ed" : "#0f172a", fontSize: 15, fontWeight: "bold" },
+  panelSubtitle: { color: isDark ? "#a1adb9" : "#64748b", fontSize: 12, marginTop: 4 },
+  bookingLine: { color: isDark ? "#c1cbd5" : "#334155", fontSize: 12, marginTop: 5 },
   fare: { color: isDark ? "#38bdf8" : "#0284c7", fontSize: 17, fontWeight: "bold" },
   statusBox: { backgroundColor: isDark ? "#12354a" : "#e0f2fe", borderRadius: 8, padding: 9, marginTop: 10 },
   statusText: { color: isDark ? "#7dd3fc" : "#0369a1", fontSize: 12, fontWeight: "bold" },
