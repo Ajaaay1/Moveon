@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useRef, useState, useCallback, useEffect } from "react";
+import React, { useContext, useMemo, useRef, useState, useEffect } from "react";
 import { View, StyleSheet } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { AuthContext } from "./AuthContext";
