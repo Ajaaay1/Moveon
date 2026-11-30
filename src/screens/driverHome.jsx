@@ -6,6 +6,7 @@ import { Redirect, useRouter } from "expo-router";
 import MapboxMapView from "../components/MapboxMapView";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthContext } from "./AuthContext";
 
 const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
@@ -34,7 +35,8 @@ export default function DriverHomeScreen() {
     currentUser, activeBooking, incomingBookings, acceptBooking,
     updateBookingStatus, isDark, theme,
   } = useContext(AuthContext);
-  const styles = createStyles(isDark);
+  const insets = useSafeAreaInsets();
+  const styles = createStyles(isDark, insets);
 
   const [isOnline, setIsOnline] = useState(currentUser?.driverProfile?.is_online === true);
   const [autoAccept, setAutoAccept] = useState(currentUser?.driverProfile?.auto_accept === true);
@@ -407,7 +409,7 @@ export default function DriverHomeScreen() {
   );
 }
 
-const createStyles = (isDark) => StyleSheet.create({
+const createStyles = (isDark, insets) => StyleSheet.create({
   container: { flex: 1, backgroundColor: isDark ? "#151c24" : "#e2e8f0" },
   map: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   pickupMapMarker: {
@@ -428,7 +430,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
   mapSetupNotice: {
     position: "absolute",
-    top: 14,
+    top: Math.max(insets.top, 34) + 8,
     left: 16,
     right: 68,
     zIndex: 5,
@@ -444,7 +446,7 @@ const createStyles = (isDark) => StyleSheet.create({
   mapSetupNoticeText: { color: "#FFFFFF", fontSize: 11, lineHeight: 14, fontWeight: "700", flex: 1 },
   myLocationButton: {
     position: "absolute",
-    top: 16,
+    top: Math.max(insets.top, 34) + 8,
     right: 16,
     width: 46,
     height: 46,
