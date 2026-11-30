@@ -25,9 +25,11 @@ export default function ActiveRidePanel({
       ? "Your rider is on the way"
       : booking.status === "Arrived at Pick Up"
         ? "Your rider has arrived"
-        : completed
-          ? "Ride completed"
-          : "You're on your ride";
+        : booking.status === "Passenger Picked Up"
+          ? "Heading to your destination"
+          : completed
+            ? "Ride completed"
+            : "You're on your ride";
 
   const statusDescription = waiting
     ? "Your request is being shared with available motorcycle riders."
@@ -35,9 +37,11 @@ export default function ActiveRidePanel({
       ? "Your rider accepted the request and is heading to your pickup point."
       : booking.status === "Arrived at Pick Up"
         ? "Your rider is waiting at the pickup point."
-        : completed
-          ? "Thanks for riding with Moveon."
-          : "Your ride is in progress. Follow the route on the map.";
+        : booking.status === "Passenger Picked Up"
+          ? "Your rider has picked you up. Follow the route to your drop-off on the map."
+          : completed
+            ? "Thanks for riding with Moveon."
+            : "Your ride is in progress. Follow the route on the map.";
 
   return (
     <ScrollView
