@@ -389,7 +389,6 @@ export const AuthProvider = ({ children }) => {
           license_image_path: licenseImagePath,
           plate_number: newUser.plateNumber.trim().toUpperCase(),
           vehicle_type: newUser.vehicleType.trim(),
-          verification_status: "pending",
         });
 
       if (driverError) {
@@ -548,16 +547,6 @@ export const AuthProvider = ({ children }) => {
       return { success: false, message: "Only logged-in drivers can change availability." };
     }
 
-    if (
-      (changes.is_online === true || changes.auto_accept === true) &&
-      currentUser?.driverProfile?.verification_status !== "approved"
-    ) {
-      return {
-        success: false,
-        message: "Your driver account must be approved before you can go online or enable auto-accept.",
-      };
-    }
-
     const update = {};
     if (typeof changes.is_online === "boolean") update.is_online = changes.is_online;
     if (typeof changes.auto_accept === "boolean") update.auto_accept = changes.auto_accept;
@@ -623,9 +612,6 @@ export const AuthProvider = ({ children }) => {
     if (!session?.user?.id) return { success: false, message: "Please log in again." };
     if (currentUser?.role !== "driver") {
       return { success: false, message: "Only driver accounts can accept rides." };
-    }
-    if (currentUser?.driverProfile?.verification_status !== "approved") {
-      return { success: false, message: "Your driver account is awaiting approval." };
     }
     if (currentUser?.driverProfile?.is_online !== true) {
       return { success: false, message: "Go online before accepting a ride." };

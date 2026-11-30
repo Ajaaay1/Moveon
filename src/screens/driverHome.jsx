@@ -173,22 +173,6 @@ export default function DriverHomeScreen() {
     return <Redirect href="/(tabs)/passengerHome" />;
   }
 
-  if (
-    currentUser?.role === "driver" &&
-    currentUser?.driverProfile?.verification_status !== "approved"
-  ) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.bottomPanelContent}>
-          <Text style={styles.panelTitle}>Driver Application Pending</Text>
-          <Text style={styles.panelSubtitle}>
-            Your driver account must be approved before you can go online or receive ride requests.
-          </Text>
-        </View>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
       <MapView
