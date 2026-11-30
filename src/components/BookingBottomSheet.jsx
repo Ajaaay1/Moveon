@@ -16,6 +16,14 @@ const TEXT = "#101827";
 const MUTED = "#778391";
 const BORDER = "#E5EAF0";
 
+function splitLocationLabel(value, fallback) {
+  const parts = String(value || "").split(",").map((part) => part.trim()).filter(Boolean);
+  return {
+    title: parts[0] || fallback,
+    subtitle: parts.slice(1).join(", ") || "Selected location",
+  };
+}
+
 function ServiceCard({ icon, title, detail, onPress }) {
   return (
     <TouchableOpacity style={styles.serviceCard} onPress={onPress} activeOpacity={0.82}>
@@ -104,6 +112,9 @@ export default function BookingBottomSheet(p) {
       }),
     [p.onToggleExpanded]
   );
+
+  const pickupLabel = splitLocationLabel(p.pickupText, "Choose pickup location");
+  const destinationLabel = splitLocationLabel(p.destinationText, "Choose drop-off location");
 
   const canBook =
     p.hasPickup &&
@@ -230,11 +241,11 @@ export default function BookingBottomSheet(p) {
                     <View style={styles.locationTitleRow}>
                       <Text style={styles.pickupLabel}>Pickup</Text>
                       <Text style={styles.locationTitle} numberOfLines={1}>
-                        {p.pickupText || "Choose pickup location"}
+                        {pickupLabel.title}
                       </Text>
                     </View>
                     <Text style={styles.locationAddress} numberOfLines={2}>
-                      {p.pickupText || "Search or pin your pickup location"}
+                      {pickupLabel.subtitle}
                     </Text>
                     <View style={styles.mapActionsRow}>
                       <MapAction
@@ -270,11 +281,11 @@ export default function BookingBottomSheet(p) {
                     <View style={styles.locationTitleRow}>
                       <Text style={styles.dropoffLabel}>Dropoff</Text>
                       <Text style={styles.locationTitle} numberOfLines={1}>
-                        {p.destinationText || "Search or pin your destination"}
+                        {destinationLabel.title}
                       </Text>
                     </View>
                     <Text style={styles.locationAddress} numberOfLines={2}>
-                      {p.destinationText || "Choose your drop-off location"}
+                      {destinationLabel.subtitle}
                     </Text>
                     <View style={styles.mapActionsRow}>
                       <MapAction
@@ -341,7 +352,11 @@ export default function BookingBottomSheet(p) {
 
               <View style={styles.fareSummary}>
                 <View style={styles.fareServiceRow}>
-                  <View style={styles.fareServiceName}>
+                  <TouchableOpacity
+                    style={styles.fareServiceName}
+                    onPress={p.onBackToServices}
+                    activeOpacity={0.8}
+                  >
                     <Ionicons
                       name={p.selectedService === "Car" ? "car-sport-outline" : "bicycle-outline"}
                       size={27}
@@ -349,7 +364,7 @@ export default function BookingBottomSheet(p) {
                     />
                     <Text style={styles.fareServiceText}>{p.selectedService}</Text>
                     <Ionicons name="chevron-forward" size={17} color={BLUE} />
-                  </View>
+                  </TouchableOpacity>
                   <Text style={styles.fareAmount}>
                     {p.distance > 0 && !p.routeError
                       ? "₱" + p.estimatedFare.toFixed(2)
@@ -470,7 +485,7 @@ const styles = StyleSheet.create({
   pickupMarker: { width: 16, height: 16, borderRadius: 9, borderWidth: 4, borderColor: BLUE, backgroundColor: "#FFFFFF" },
   locationDottedLine: { height: 29, alignItems: "center", justifyContent: "space-between", paddingVertical: 2 },
   locationDottedLineDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: "#AAB5C0" },
-  locationCopy: { flex: 1, minWidth: 0, paddingRight: 4 },
+  locationCopy: { flex: 1, minWidth: 0, paddingRight: 48 },
   locationTitleRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 7 },
   pickupLabel: { color: BLUE, fontSize: 12, fontWeight: "900" },
   dropoffLabel: { color: "#E87936", fontSize: 12, fontWeight: "900" },
