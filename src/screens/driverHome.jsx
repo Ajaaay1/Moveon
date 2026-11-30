@@ -3,10 +3,12 @@ import {
   Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View,
 } from "react-native";
 import { Redirect, useRouter } from "expo-router";
-import Mapbox, { MAPBOX_ACCESS_TOKEN } from "../lib/mapboxConfig";
+import MapboxMapView from "../components/MapboxMapView";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { AuthContext } from "./AuthContext";
+
+const MAPBOX_ACCESS_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN;
 
 const DEFAULT_REGION = {
   latitude: 8.4542,
@@ -68,15 +70,14 @@ export default function DriverHomeScreen() {
       return;
     }
 
-    mapCameraRef.current?.setCamera({
-      centerCoordinate: [
-        latestRegionRef.current.longitude,
-        latestRegionRef.current.latitude,
-      ],
-      zoomLevel: 15,
-      animationDuration: 450,
-      animationMode: "easeTo",
-    });
+    mapCameraRef.current?.animateToRegion(
+      {
+        ...latestRegionRef.current,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      },
+      450
+    );
   };
 
   useEffect(() => {
@@ -149,15 +150,14 @@ export default function DriverHomeScreen() {
 
   useEffect(() => {
     if (!mapReady || !hasLocationPermission || didCenterOnFirstFix.current) return;
-    mapCameraRef.current?.setCamera({
-      centerCoordinate: [
-        latestRegionRef.current.longitude,
-        latestRegionRef.current.latitude,
-      ],
-      zoomLevel: 15,
-      animationDuration: 550,
-      animationMode: "easeTo",
-    });
+    mapCameraRef.current?.animateToRegion(
+      {
+        ...latestRegionRef.current,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      },
+      550
+    );
     didCenterOnFirstFix.current = true;
   }, [mapReady, hasLocationPermission]);
 
@@ -241,89 +241,21 @@ export default function DriverHomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Mapbox.MapView
+      <MapboxMapView
+        mapRef={mapCameraRef}
+        initialRegion={DEFAULT_REGION}
+        currentLocation={hasLocationPermission ? region : null}
+        currentLocationTitle="Driver location"
+        pickupLocation={activeBooking?.pickupCoords || null}
+        destination={
+          activeBooking?.status === "Passenger Picked Up"
+            ? activeBooking.destinationCoords
+            : null
+        }
+        routeCoordinates={activeBooking ? routeCoordinates : []}
+        onMapReady={() => setMapReady(true)}
         style={styles.map}
-        styleURL="mapbox://styles/mapbox/streets-v12"
-        compassEnabled
-        scaleBarEnabled={false}
-        logoEnabled
-        attributionEnabled
-        onDidFinishLoadingMap={() => {
-          setMapReady(true);
-          mapCameraRef.current?.setCamera({
-            centerCoordinate: [
-              latestRegionRef.current.longitude,
-              latestRegionRef.current.latitude,
-            ],
-            zoomLevel: hasLocationPermission ? 15 : 12,
-            animationDuration: 450,
-            animationMode: "easeTo",
-          });
-        }}
-      >
-        <Mapbox.Camera
-          ref={mapCameraRef}
-          defaultSettings={{
-            centerCoordinate: [DEFAULT_REGION.longitude, DEFAULT_REGION.latitude],
-            zoomLevel: 12,
-          }}
-        />
-
-        <Mapbox.UserLocation visible={hasLocationPermission} animated />
-
-        {activeBooking?.pickupCoords && (
-          <Mapbox.PointAnnotation
-            id="driver-passenger-pickup"
-            coordinate={[
-              activeBooking.pickupCoords.longitude,
-              activeBooking.pickupCoords.latitude,
-            ]}
-            title={`Pickup: ${activeBooking.passenger}`}
-          >
-            <View style={styles.pickupMapMarker} />
-          </Mapbox.PointAnnotation>
-        )}
-
-        {activeBooking?.status === "Passenger Picked Up" && activeBooking.destinationCoords && (
-          <Mapbox.PointAnnotation
-            id="driver-passenger-destination"
-            coordinate={[
-              activeBooking.destinationCoords.longitude,
-              activeBooking.destinationCoords.latitude,
-            ]}
-            title="Passenger Destination"
-          >
-            <View style={styles.destinationMapMarker} />
-          </Mapbox.PointAnnotation>
-        )}
-
-        {routeCoordinates.length > 1 && activeBooking && (
-          <Mapbox.ShapeSource
-            id="driver-active-route-source"
-            shape={{
-              type: "Feature",
-              properties: {},
-              geometry: {
-                type: "LineString",
-                coordinates: routeCoordinates.map((point) => [
-                  point.longitude,
-                  point.latitude,
-                ]),
-              },
-            }}
-          >
-            <Mapbox.LineLayer
-              id="driver-active-route-line"
-              style={{
-                lineColor: "#10b981",
-                lineWidth: 4,
-                lineCap: "round",
-                lineJoin: "round",
-              }}
-            />
-          </Mapbox.ShapeSource>
-        )}
-      </Mapbox.MapView>
+      />
 
       {!MAPBOX_ACCESS_TOKEN && (
         <View style={styles.mapSetupNotice}>
