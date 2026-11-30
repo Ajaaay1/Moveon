@@ -98,9 +98,43 @@ export default function ActiveRidePanel({
         <Text style={[styles.fareAmount, { color: theme.text }]}>{booking.fare || "—"}</Text>
         <View style={styles.cashRow}>
           <Ionicons name="cash-outline" size={15} color={theme.accent} />
-          <Text style={[styles.cashText, { color: theme.muted }]}>Cash payment</Text>
+          <Text style={[styles.cashText, { color: theme.muted }]}>
+            {booking.payment_method || "Cash"} payment
+          </Text>
         </View>
+        {!!booking.promo_code && (
+          <Text style={[styles.optionInfo, { color: theme.accent }]}>
+            Promo {booking.promo_code} applied{Number(booking.promo_discount) > 0
+              ? " • saved ₱" + Number(booking.promo_discount).toFixed(2)
+              : ""}
+          </Text>
+        )}
+        {booking.raincoat_requested === true && (
+          <Text style={[styles.optionInfo, { color: theme.text }]}>
+            Raincoat requested • ₱{Number(booking.raincoat_fee || 19).toFixed(2)}
+          </Text>
+        )}
+        {booking.insurance_plus === true && (
+          <Text style={[styles.optionInfo, { color: theme.text }]}>
+            Insurance Plus requested
+          </Text>
+        )}
+        {Number(booking.rain_tip) > 0 && (
+          <Text style={[styles.optionInfo, { color: theme.text }]}>
+            Rain tip • ₱{Number(booking.rain_tip).toFixed(2)}
+          </Text>
+        )}
       </View>
+
+      {!!booking.trip_notes && (
+        <View style={[styles.notesCard, { borderColor: theme.border }]}>
+          <Ionicons name="document-text-outline" size={17} color={theme.accent} />
+          <View style={styles.notesCopy}>
+            <Text style={[styles.notesLabel, { color: theme.muted }]}>PASSENGER NOTE</Text>
+            <Text style={[styles.notesValue, { color: theme.text }]}>{booking.trip_notes}</Text>
+          </View>
+        </View>
+      )}
 
       {!waiting && !completed && (
         <View style={[styles.driverCard, { borderColor: theme.border }]}>
@@ -205,6 +239,11 @@ const styles = StyleSheet.create({
   locationDivider: { height: 1, marginVertical: 8, marginLeft: 25 },
   distance: { fontSize: 10, marginTop: 3 },
   fareCard: { borderRadius: 16, padding: 15, marginTop: 12 },
+  optionInfo: { fontSize: 10, marginTop: 6, fontWeight: "700" },
+  notesCard: { flexDirection: "row", alignItems: "flex-start", gap: 9, borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 11 },
+  notesCopy: { flex: 1 },
+  notesLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 0.7 },
+  notesValue: { fontSize: 12, lineHeight: 17, marginTop: 4, fontWeight: "600" },
   fareLabel: { fontSize: 9, letterSpacing: 0.9, fontWeight: "900" },
   fareAmount: { fontSize: 29, fontWeight: "900", marginTop: 4 },
   cashRow: { flexDirection: "row", alignItems: "center", marginTop: 5, gap: 6 },
