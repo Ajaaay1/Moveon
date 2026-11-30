@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 0.9 },
+  headerLabel: { fontSize: 10, fontWeight: "900", letterSpacing: 0.9 },
   closeButton: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
   searchRow: {
     minHeight: 43,
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     paddingRight: 4,
   },
-  input: { flex: 1, minWidth: 0, minHeight: 42, fontSize: 13, paddingVertical: 0 },
+  input: { flex: 1, minWidth: 0, minHeight: 42, fontSize: 14, paddingVertical: 0 },
   searchButton: {
     width: 35,
     height: 35,
