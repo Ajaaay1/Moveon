@@ -1,8 +1,7 @@
-import React, { useContext, useMemo, useRef } from "react";
+import React, { useContext, useMemo, useRef, useState, useCallback } from "react";
 import { View, StyleSheet } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import { AuthContext } from "./AuthContext";
-
 import DestinationSearch from "../components/DestinationSearch";
 import PassengerMap from "../components/PassengerMap";
 import MapSelectionHint from "../components/MapSelectionHint";
@@ -15,39 +14,25 @@ export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const mapRef = useRef(null);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
+  const [bookingStep, setBookingStep] = useState("service");
+  const [selectedService, setSelectedService] = useState("Motorcycle");
+  const { currentUser, activeBooking, createBooking, clearBooking, submitRiderRating, theme } = useContext(AuthContext);
 
-  const {
-    currentUser,
-    activeBooking,
-    createBooking,
-    clearBooking,
-    submitRiderRating,
-    isDark,
-    theme,
-  } = useContext(AuthContext);
-
-  const screenTheme = useMemo(
-    () => ({
-      ...theme,
-      accent: isDark ? "#AA9BFF" : "#6758D8",
-      accentSoft: isDark ? "#302B50" : "#F0EDFF",
-    }),
-    [theme, isDark]
-  );
+  const screenTheme = useMemo(() => ({
+    ...theme,
+    accent: "#0284C7",
+    accentSoft: "#E0F2FE",
+  }), [theme]);
 
   const ride = usePassengerBooking({
-    mapRef,
-    params,
-    currentUser,
-    activeBooking,
-    createBooking,
-    clearBooking,
-    submitRiderRating,
+    mapRef, params, currentUser, activeBooking, createBooking, clearBooking,
+    submitRiderRating, selectedService, setSheetExpanded,
   });
 
-  if (currentUser?.role === "driver") {
-    return <Redirect href="/(tabs)/driverHome" />;
-  }
+  const toggleSheet = useCallback((expanded) => setSheetExpanded(expanded), []);
+
+  if (currentUser?.role === "driver") return <Redirect href="/(tabs)/driverHome" />;
 
   return (
     <View style={[styles.container, { backgroundColor: screenTheme.background }]}>
@@ -61,23 +46,20 @@ export default function HomeScreen() {
         theme={screenTheme}
       />
 
-      <DestinationSearch
-        value={ride.searchQuery}
-        onChangeText={ride.setSearchQuery}
-        onSearch={ride.handleSearchDestination}
-        loading={ride.isSearchingDestination}
-        disabled={!!activeBooking}
-        theme={screenTheme}
-      />
+      {!activeBooking && bookingStep === "locations" && sheetExpanded && !ride.selectionTarget && (
+        <DestinationSearch
+          value={ride.searchQuery}
+          onChangeText={ride.setSearchQuery}
+          onSearch={ride.handleSearchDestination}
+          loading={ride.isSearchingDestination}
+          disabled={false}
+          theme={screenTheme}
+        />
+      )}
 
       {!activeBooking && (
         <>
-          <MapSelectionHint
-            target={ride.selectionTarget}
-            onCancel={ride.handleCloseSelection}
-            theme={screenTheme}
-          />
-
+          <MapSelectionHint target={ride.selectionTarget} onCancel={ride.handleCloseSelection} theme={screenTheme} />
           <BookingBottomSheet
             pickupText={ride.pickupText}
             destinationText={ride.destinationText}
@@ -89,7 +71,22 @@ export default function HomeScreen() {
             isCalculatingRoute={ride.isCalculatingRoute}
             routeError={ride.routeError}
             isSubmitting={ride.isSubmittingBooking}
+            isGettingCurrentLocation={ride.isGettingCurrentLocation}
+            sheetExpanded={sheetExpanded}
+            onToggleExpanded={toggleSheet}
+            bookingStep={bookingStep}
+            selectedService={selectedService}
+            onSelectService={(service) => {
+              setSelectedService(service);
+              setBookingStep("locations");
+              setSheetExpanded(true);
+            }}
+            onBackToServices={() => {
+              setBookingStep("service");
+              setSheetExpanded(true);
+            }}
             onSelectLocation={ride.handleSelectLocation}
+            onUseCurrentLocation={ride.handleUseCurrentLocation}
             onSwapLocations={ride.handleSwapLocations}
             onConfirmBooking={ride.handleConfirmBooking}
             theme={screenTheme}
@@ -101,29 +98,15 @@ export default function HomeScreen() {
         <ActiveRidePanel
           booking={activeBooking}
           onCancel={ride.handleCancelBooking}
-          onMessageDriver={() =>
-            router.push({
-              pathname: "/chat",
-              params: { bookingId: activeBooking.id },
-            })
-          }
+          onMessageDriver={() => router.push({ pathname: "/chat", params: { bookingId: activeBooking.id } })}
           onDone={ride.handleCancelBooking}
           theme={screenTheme}
         />
       )}
 
-      <RatingModal
-        visible={ride.isRatingModalOpen}
-        isSubmitting={ride.isSubmittingRating}
-        onSubmit={ride.handleSubmitRating}
-        theme={screenTheme}
-      />
+      <RatingModal visible={ride.isRatingModalOpen} isSubmitting={ride.isSubmittingRating} onSubmit={ride.handleSubmitRating} theme={screenTheme} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
+const styles = StyleSheet.create({ container: { flex: 1 } });

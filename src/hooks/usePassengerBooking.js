@@ -29,6 +29,8 @@ export default function usePassengerBooking({
   createBooking,
   clearBooking,
   submitRiderRating,
+  selectedService,
+  setSheetExpanded,
 }) {
   const [initialRegion, setInitialRegion] = useState(null);
   const [currentLocation, setCurrentLocation] = useState(null);
@@ -36,6 +38,7 @@ export default function usePassengerBooking({
   const [pickupText, setPickupText] = useState("Getting current location...");
   const [destinationText, setDestinationText] = useState("");
   const [selectionTarget, setSelectionTarget] = useState(null);
+  const [isGettingCurrentLocation, setIsGettingCurrentLocation] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchingDestination, setIsSearchingDestination] = useState(false);
@@ -237,8 +240,9 @@ export default function usePassengerBooking({
   const handleMapPress = async (event) => {
     if (activeBooking) return;
 
+    if (!selectionTarget) return;
     const coords = event.nativeEvent.coordinate;
-    const target = selectionTarget || "destination";
+    const target = selectionTarget;
     const fallback =
       coords.latitude.toFixed(5) + ", " + coords.longitude.toFixed(5);
 
@@ -255,11 +259,38 @@ export default function usePassengerBooking({
     const address = await getAddressLabel(coords, fallback);
     if (target === "pickup") setPickupText(address);
     else setDestinationText(address);
+    setSheetExpanded(true);
   };
 
   const handleSelectLocation = (target) => {
     if (target !== "pickup" && target !== "destination") return;
     setSelectionTarget(target);
+    setSheetExpanded(false);
+  };
+
+  const handleUseCurrentLocation = async () => {
+    if (isGettingCurrentLocation) return;
+    setIsGettingCurrentLocation(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Location Permission", "Allow location access to use your current pickup location.");
+        return;
+      }
+      const location = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const coords = { latitude: location.coords.latitude, longitude: location.coords.longitude };
+      setCurrentLocation(coords);
+      setInitialRegion({ ...coords, latitudeDelta: 0.01, longitudeDelta: 0.01 });
+      const address = await getAddressLabel(coords, "Current location");
+      setPickupText(address);
+      setSelectionTarget(null);
+      mapRef.current?.animateToRegion({ ...coords, latitudeDelta: 0.01, longitudeDelta: 0.01 }, 450);
+      setSheetExpanded(true);
+    } catch (error) {
+      Alert.alert("Location Error", error.message || "Could not get your current location.");
+    } finally {
+      setIsGettingCurrentLocation(false);
+    }
   };
 
   const handleSearchDestination = async () => {
@@ -323,7 +354,7 @@ export default function usePassengerBooking({
     try {
       result = await createBooking({
         passenger: currentUser?.full_name || "Passenger",
-        service: "Motorcycle",
+        service: selectedService,
         pickupCoords: currentLocation,
         destinationCoords: destination,
         destinationText,
@@ -367,7 +398,7 @@ export default function usePassengerBooking({
     }
 
     Alert.alert(
-      "Confirm Motorcycle Ride",
+      "Confirm " + selectedService + " Ride",
       "Pickup: " + pickupText +
         "\nDestination: " + destinationText +
         "\nDistance: " + distance.toFixed(2) + " km" +
@@ -443,11 +474,16 @@ export default function usePassengerBooking({
     isSubmittingRating,
     handleMapPress,
     handleSelectLocation,
+    handleUseCurrentLocation,
+    isGettingCurrentLocation,
     handleSearchDestination,
     handleSwapLocations,
     handleConfirmBooking,
     handleCancelBooking,
     handleSubmitRating,
-    handleCloseSelection: () => setSelectionTarget(null),
+    handleCloseSelection: () => {
+      setSelectionTarget(null);
+      setSheetExpanded(true);
+    },
   };
 }
