@@ -339,11 +339,11 @@ export default function usePassengerBooking({
       setDestinationText("Pinned destination");
     }
 
-    setSelectionTarget(null);
-
     const address = await getAddressLabel(coords, fallback);
     if (target === "pickup") setPickupText(address);
     else setDestinationText(address);
+
+    setSelectionTarget(null);
   };
 
   const handleSelectLocation = (target) => {
