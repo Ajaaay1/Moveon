@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import {
   ActivityIndicator,
   StyleSheet,
@@ -21,8 +21,18 @@ export default function DestinationSearch({
   theme,
   searchTarget,
   onTargetChange,
+  focusRequest = 0,
 }) {
   const pickupSelected = searchTarget === "pickup";
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (focusRequest > 0) {
+      const focusTimer = setTimeout(() => inputRef.current?.focus(), 120);
+      return () => clearTimeout(focusTimer);
+    }
+    return undefined;
+  }, [focusRequest]);
 
   return (
     <View
@@ -96,6 +106,7 @@ export default function DestinationSearch({
       >
         <Ionicons name="search-outline" size={19} color="#64748B" />
         <TextInput
+          ref={inputRef}
           style={[styles.input, { color: "#0F172A" }]}
           value={value}
           onChangeText={onChangeText}
