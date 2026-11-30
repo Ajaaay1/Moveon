@@ -104,7 +104,7 @@ const createStyles = (isDark) => StyleSheet.create({
     borderBottomColor: isDark ? "#3a4653" : "#e2e8f0",
   },
   title: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: "bold",
     color: isDark ? "#e2e8ed" : "#0f172a",
   },
@@ -112,7 +112,7 @@ const createStyles = (isDark) => StyleSheet.create({
     padding: 20,
   },
   label: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: "bold",
     color: isDark ? "#e2e8ed" : "#0f172a",
     marginBottom: 20,
@@ -134,7 +134,7 @@ const createStyles = (isDark) => StyleSheet.create({
   },
   methodText: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
     color: isDark ? "#e2e8ed" : "#0f172a",
     fontWeight: "500",
   },
