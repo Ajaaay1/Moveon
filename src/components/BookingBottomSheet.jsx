@@ -122,7 +122,7 @@ export default function BookingBottomSheet(p) {
   return (
     <Animated.View
       onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
-      pointerEvents={p.selectionTarget ? "none" : "auto"}
+      pointerEvents={p.selectionTarget || p.searchOnMapActive ? "none" : "auto"}
       style={[
         styles.sheet,
         dark && styles.darkSheet,
