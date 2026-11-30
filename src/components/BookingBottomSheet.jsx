@@ -149,7 +149,6 @@ export default function BookingBottomSheet(p) {
       </View>
 
       <ScrollView
-        <ScrollView
           style={[styles.scroll, dark && styles.darkScroll]}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
