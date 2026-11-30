@@ -52,20 +52,62 @@ export default function DriverHomeScreen() {
   const [routeCoordinates, setRouteCoordinates] = useState([]);
 
   useEffect(() => {
-    (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status === "granted") {
-        setHasLocationPermission(true);
-        const location = await Location.getCurrentPositionAsync({});
-        const coords = {
-          latitude: location.coords.latitude,
-          longitude: location.coords.longitude,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        };
-        setRegion(coords);
+    let mounted = true;
+    let locationSubscription;
+
+    const startLocationTracking = async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+          if (mounted) {
+            setHasLocationPermission(false);
+            Alert.alert("Location Permission", "Allow location access so Moveon can show your position and guide you to the passenger.");
+          }
+          return;
+        }
+
+        const location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        if (mounted) {
+          setHasLocationPermission(true);
+          setRegion({
+            latitude: location.coords.latitude,
+            longitude: location.coords.longitude,
+            latitudeDelta: 0.01,
+            longitudeDelta: 0.01,
+          });
+        }
+
+        locationSubscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            timeInterval: 5000,
+            distanceInterval: 10,
+          },
+          (nextLocation) => {
+            if (!mounted) return;
+            setRegion((current) => ({
+              ...current,
+              latitude: nextLocation.coords.latitude,
+              longitude: nextLocation.coords.longitude,
+            }));
+          }
+        );
+      } catch (error) {
+        if (mounted) {
+          setHasLocationPermission(false);
+          Alert.alert("Location Error", error.message || "Moveon could not read your current location.");
+        }
       }
-    })();
+    };
+
+    startLocationTracking();
+
+    return () => {
+      mounted = false;
+      locationSubscription?.remove();
+    };
   }, []);
 
   // Before pickup, route to the passenger. After pickup, route to the destination.
@@ -129,6 +171,22 @@ export default function DriverHomeScreen() {
 
   if (currentUser && currentUser.role !== "driver") {
     return <Redirect href="/(tabs)/passengerHome" />;
+  }
+
+  if (
+    currentUser?.role === "driver" &&
+    currentUser?.driverProfile?.verification_status !== "approved"
+  ) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.bottomPanelContent}>
+          <Text style={styles.panelTitle}>Driver Application Pending</Text>
+          <Text style={styles.panelSubtitle}>
+            Your driver account must be approved before you can go online or receive ride requests.
+          </Text>
+        </View>
+      </View>
+    );
   }
 
   return (
