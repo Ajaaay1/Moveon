@@ -41,6 +41,7 @@ export default function usePassengerBooking({
   const [isGettingCurrentLocation, setIsGettingCurrentLocation] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchTarget, setSearchTarget] = useState("destination");
   const [isSearchingDestination, setIsSearchingDestination] = useState(false);
   const [routeCoordinates, setRouteCoordinates] = useState([]);
   const [distance, setDistance] = useState(0);
@@ -310,10 +311,17 @@ export default function usePassengerBooking({
         latitude: matches[0].latitude,
         longitude: matches[0].longitude,
       };
+      const address = await getAddressLabel(coords, query);
 
-      setDestination(coords);
-      setDestinationText(query);
+      if (searchTarget === "pickup") {
+        setCurrentLocation(coords);
+        setPickupText(address);
+      } else {
+        setDestination(coords);
+        setDestinationText(address);
+      }
       setSelectionTarget(null);
+      setSheetExpanded(true);
 
       mapRef.current?.animateToRegion(
         {
@@ -463,6 +471,8 @@ export default function usePassengerBooking({
     selectionTarget,
     searchQuery,
     setSearchQuery,
+    searchTarget,
+    setSearchTarget,
     isSearchingDestination,
     routeCoordinates,
     distance,
