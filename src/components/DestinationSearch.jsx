@@ -10,7 +10,7 @@ export default function DestinationSearch({ theme }) {
     <View
       style={[
         styles.container,
-        { backgroundColor: "#FFFFFF", borderColor: "#E5EAF0" },
+        { backgroundColor: theme.surface, borderColor: theme.border },
       ]}
     >
       <View style={styles.headerRow}>
