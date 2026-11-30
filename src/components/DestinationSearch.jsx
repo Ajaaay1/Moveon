@@ -1,11 +1,38 @@
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 const BLUE = "#0284C7";
 const PALE_BLUE = "#E0F2FE";
 
-export default function DestinationSearch({ theme }) {
+export default function DestinationSearch({
+  value,
+  onChangeText,
+  onSearch,
+  onCancel,
+  loading,
+  disabled,
+  searchTarget,
+  focusRequest,
+  theme,
+}) {
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (focusRequest > 0) {
+      inputRef.current?.focus();
+    }
+  }, [focusRequest]);
+
+  const targetLabel = searchTarget === "pickup" ? "pickup" : "drop-off";
+
   return (
     <View
       style={[
@@ -20,6 +47,44 @@ export default function DestinationSearch({ theme }) {
         <Text style={[styles.headerLabel, { color: theme.muted }]}>
           SEARCH ON MAP
         </Text>
+        <View style={{ flex: 1 }} />
+        <TouchableOpacity
+          onPress={onCancel}
+          activeOpacity={0.75}
+          style={styles.closeButton}
+        >
+          <Ionicons name="close" size={18} color={theme.muted} />
+        </TouchableOpacity>
+      </View>
+
+      <View style={[styles.searchRow, { borderColor: theme.border }]}>
+        <TextInput
+          ref={inputRef}
+          value={value}
+          onChangeText={onChangeText}
+          onSubmitEditing={onSearch}
+          placeholder={"Search " + targetLabel + " location"}
+          placeholderTextColor={theme.muted}
+          returnKeyType="search"
+          autoCorrect={false}
+          style={[styles.input, { color: theme.text || "#0F172A" }]}
+          editable={!disabled && !loading}
+        />
+        <TouchableOpacity
+          onPress={onSearch}
+          disabled={disabled || loading || !String(value || "").trim()}
+          activeOpacity={0.8}
+          style={[
+            styles.searchButton,
+            (disabled || loading || !String(value || "").trim()) && styles.searchButtonDisabled,
+          ]}
+        >
+          {loading ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+          )}
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -41,7 +106,7 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 5 },
   },
-  headerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
   headerIcon: {
     width: 25,
     height: 25,
@@ -51,4 +116,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   headerLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 0.9 },
+  closeButton: { width: 26, height: 26, alignItems: "center", justifyContent: "center" },
+  searchRow: {
+    minHeight: 43,
+    borderWidth: 1,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingLeft: 10,
+    paddingRight: 4,
+  },
+  input: { flex: 1, minWidth: 0, minHeight: 42, fontSize: 13, paddingVertical: 0 },
+  searchButton: {
+    width: 35,
+    height: 35,
+    borderRadius: 10,
+    backgroundColor: BLUE,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchButtonDisabled: { opacity: 0.45 },
 });
